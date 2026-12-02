@@ -44,18 +44,18 @@ static const char *BILL[] = {
  * es 0, no se dibuja el billete (ha entrado/salido del cajero). */
 static void dibujar_escena(int r, int bill_visible, const char *rotulo)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("CAJERO BUCK BANK");
+    limpiar_pantalla();
+    imprimir_titulo("CAJERO BUCK BANK");
 
     for (int fila = 0; fila < CANVAS_H; fila++) {
         if (bill_visible && fila >= r && fila < r + 3)
-            printf(TUI_VERDE "%s" TUI_RESET "\n", BILL[fila - r]);
+            printf(TUI_VERDE "%s" TUI_RESET_COLOR "\n", BILL[fila - r]);
         else
             printf("\n");
     }
 
     for (int i = 0; i < ATM_N; i++)
-        printf(TUI_CYAN "%s" TUI_RESET "\n", ATM[i]);
+        printf(TUI_CYAN "%s" TUI_RESET_COLOR "\n", ATM[i]);
 
     if (rotulo != NULL)
         printf("\n   %s\n", rotulo);
@@ -89,7 +89,7 @@ static void animar_retiro(void)
 static int leer_importe(const char *prompt, double *out)
 {
     char buf[32];
-    tui_leer_cadena(prompt, buf, sizeof(buf));
+    leer_cadena(prompt, buf, sizeof(buf));
     char *fin = NULL;
     double v = strtod(buf, &fin);
     if (fin == buf) return 0;
@@ -106,25 +106,25 @@ static void operar(int es_ingreso)
     char numero[16];
     double importe;
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo(es_ingreso ? "INGRESAR DINERO" : "RETIRAR DINERO");
-    tui_mensaje_info("Deje el numero vacio para cancelar.");
+    limpiar_pantalla();
+    imprimir_titulo(es_ingreso ? "INGRESAR DINERO" : "RETIRAR DINERO");
+    mensaje_info("Deje el numero vacio para cancelar.");
 
-    tui_leer_cadena("Numero de cuenta: ", numero, sizeof(numero));
-    if (numero[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    leer_cadena("Numero de cuenta: ", numero, sizeof(numero));
+    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
     const Cuenta *c = gd_buscar_por_numero(numero);
     if (c == NULL) {
-        tui_mensaje_error("No existe ninguna cuenta con ese numero.");
-        tui_pausar();
+        mensaje_error("No existe ninguna cuenta con ese numero.");
+        pausar();
         return;
     }
 
     printf("  Titular: %s | Saldo actual: %.2f EUR\n", c->titular, c->saldo);
 
     if (!leer_importe("Importe (EUR): ", &importe)) {
-        tui_mensaje_error("El importe debe ser un numero. Operacion cancelada.");
-        tui_pausar();
+        mensaje_error("El importe debe ser un numero. Operacion cancelada.");
+        pausar();
         return;
     }
 
@@ -132,8 +132,8 @@ static void operar(int es_ingreso)
                                 : gd_retirar(numero, importe);
 
     if (r != GD_OK) {
-        tui_mensaje_error(gd_strerror(r));
-        tui_pausar();
+        mensaje_error(gd_strerror(r));
+        pausar();
         return;
     }
 
@@ -146,8 +146,8 @@ static void operar(int es_ingreso)
     char msg[80];
     snprintf(msg, sizeof(msg), "%s de %.2f EUR. Nuevo saldo: %.2f EUR",
              es_ingreso ? "Ingreso" : "Retirada", importe, c->saldo);
-    tui_mensaje_exito(msg);
-    tui_pausar();
+    mensaje_exito(msg);
+    pausar();
 }
 
 /* ---------- Transferencia entre cuentas ---------- */
@@ -157,18 +157,18 @@ static void pantalla_transferencia(void)
     char concepto[64];        /* concepto del recibo (buffer pequeño en pila) */
     double importe;
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("TRANSFERENCIA ENTRE CUENTAS");
-    tui_mensaje_info("Deje la cuenta origen vacia para cancelar.");
+    limpiar_pantalla();
+    imprimir_titulo("TRANSFERENCIA ENTRE CUENTAS");
+    mensaje_info("Deje la cuenta origen vacia para cancelar.");
 
-    tui_leer_cadena("Cuenta origen : ", origen, sizeof(origen));
-    if (origen[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    leer_cadena("Cuenta origen : ", origen, sizeof(origen));
+    if (origen[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
-    tui_leer_cadena("Cuenta destino: ", destino, sizeof(destino));
+    leer_cadena("Cuenta destino: ", destino, sizeof(destino));
 
     if (!leer_importe("Importe (EUR) : ", &importe)) {
-        tui_mensaje_error("El importe debe ser un numero. Operacion cancelada.");
-        tui_pausar();
+        mensaje_error("El importe debe ser un numero. Operacion cancelada.");
+        pausar();
         return;
     }
 
@@ -182,8 +182,8 @@ static void pantalla_transferencia(void)
 
     gd_resultado r = gd_transferir(origen, destino, importe);
     if (r != GD_OK) {
-        tui_mensaje_error(gd_strerror(r));
-        tui_pausar();
+        mensaje_error(gd_strerror(r));
+        pausar();
         return;
     }
 
@@ -192,10 +192,10 @@ static void pantalla_transferencia(void)
     char msg[160];
     snprintf(msg, sizeof(msg), "Transferidos %.2f EUR de %s a %s (%s).",
              importe, origen, destino, concepto);
-    tui_mensaje_exito(msg);
+    mensaje_exito(msg);
     printf("  %s: %.2f EUR    |    %s: %.2f EUR\n",
            co->numero, co->saldo, cd->numero, cd->saldo);
-    tui_pausar();
+    pausar();
 }
 
 /* ---------- Submenú ---------- */
@@ -210,7 +210,7 @@ void cajero_ejecutar_menu(void)
 
     int salir = 0;
     while (!salir) {
-        int op = tui_mostrar_menu("CAJERO AUTOMATICO", opciones, N, 1);
+        int op = mostrar_menu("CAJERO AUTOMATICO", opciones, N, 1);
         switch (op) {
             case 1: operar(1);             break;   /* ingresar     */
             case 2: operar(0);             break;   /* retirar      */

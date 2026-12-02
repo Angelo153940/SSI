@@ -1,133 +1,181 @@
-/* ============================================================
- *  interfaz_TUI.c
- *  Implementación del módulo de interfaz de texto (TUI).
- * ============================================================ */
-
 #include <stdio.h>
 #include <string.h>
 #include "interfaz_TUI.h"
 
 /* ---------- Limpieza y buffer ---------- */
 
-void tui_limpiar_pantalla(void)
+void limpiar_pantalla(void)
 {
-    /* Secuencia ANSI: mueve el cursor arriba-izquierda y borra pantalla. */
-    printf("\x1b[2J\x1b[H");
+    /* Secuencia ANSI que se envía a una terminal para indicarle que realice una acción: 
+        \x1b: indica que inicia una secuencia ANSI
+        [2J: ordena borrar lo que haya en pantalla.
+        [3J: ordena borrar el historial de desplazamiento (scrollback) de la terminal.
+        [H: mueve el cursor arriba-izquierda (posición inicial). 
+    */
+    printf("\x1b[2J\x1b[3J\x1b[H");
+    fflush(stdout); // forzamos el vaciado del buffer de salida (el printf no tiene \n y puede quedarse en espera)
 }
 
-void tui_limpiar_buffer_entrada(void)
+void limpiar_buffer_entrada(void)
 {
     int c;
     /* Consume caracteres hasta el salto de línea o fin de fichero. */
-    while ((c = getchar()) != '\n' && c != EOF)
-        ;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/* ---------- Mensajes coloreados ---------- */
+
+void mensaje_info(const char *msg)
+{
+    printf(TUI_AZUL "[i] %s" TUI_RESET_COLOR "\n", msg);
+}
+
+void mensaje_error(const char *msg)
+{
+    printf(TUI_ROJO "[!] %s" TUI_RESET_COLOR "\n", msg);
+}
+
+void mensaje_exito(const char *msg)
+{
+    printf(TUI_VERDE "[OK] %s" TUI_RESET_COLOR "\n", msg);
+}
+
+/* ---------- Utilidades ---------- */
+
+#include <termios.h>
+#include <unistd.h>
+
+void pausar(void)
+{
+    struct termios config_actual, config_nueva;
+    printf("\n" TUI_AMARILLO "Pulse ENTER para continuar..." TUI_RESET_COLOR);
+    fflush(stdout);
+
+    // Obtenemos la configuración actual de la terminal.
+    tcgetattr(STDIN_FILENO, &config_actual);
+
+    config_nueva = config_actual;
+
+    // Desactivamos la escritura automática de los caracteres.
+    config_nueva.c_lflag &= ~ECHO;
+
+    // Aplicamos la nueva configuración.
+    tcsetattr(STDIN_FILENO, TCSANOW, &config_nueva);
+
+    // Leemos caracteres hasta recibir ENTER.
+    int caracter;
+    do
+    {
+        caracter = getchar();
+    } while (caracter != '\n' && caracter != EOF);
+
+    // Restauramos la configuración original.
+    tcsetattr(STDIN_FILENO, TCSANOW, &config_actual);
+    printf("\n");
 }
 
 /* ---------- Dibujo de marcos ---------- */
 
-void tui_imprimir_linea(char c, int longitud)
+void imprimir_linea(char c, int longitud)
 {
     for (int i = 0; i < longitud; i++)
         putchar(c);
     putchar('\n');
 }
 
-void tui_imprimir_titulo(const char *titulo)
+void imprimir_titulo(const char *titulo)
 {
     int len = (int) strlen(titulo);
     int ancho = TUI_ANCHO;
 
     /* Si el título es más largo que el ancho, ampliamos el marco. */
-    if (len + 4 > ancho)
+    if (len + 4 > ancho) // + 4 representa los dos bordes "|" y el espacio que se deja con cada borde
         ancho = len + 4;
 
-    int espacios = ancho - 2 - len;    /* huecos a repartir entre los lados */
+    int espacios = ancho - 2 - len;    /* huecos a repartir entre los lados. El -2 es por los bordes "|" que ya ocupan un espacio*/
     int izq = espacios / 2;
     int der = espacios - izq;
 
-    tui_imprimir_linea('=', ancho);
-    putchar('|');
+    imprimir_linea('=', ancho);
+    putchar('|'); // borde izq
     for (int i = 0; i < izq; i++) putchar(' ');
-    printf(TUI_NEGRITA TUI_CYAN "%s" TUI_RESET, titulo);
+    printf(TUI_NEGRITA TUI_CYAN "%s" TUI_RESET_COLOR, titulo);
     for (int i = 0; i < der; i++) putchar(' ');
-    printf("|\n");
-    tui_imprimir_linea('=', ancho);
+    printf("|\n"); // borde der
+    imprimir_linea('=', ancho);
 }
 
 /* ---------- Pantallas fijas ---------- */
 
-void tui_bienvenida(void)
+void dar_bienvenida(void)
 {
-    tui_limpiar_pantalla();
-    printf(TUI_ROSA TUI_NEGRITA);
+    limpiar_pantalla();
+    printf(TUI_NEGRITA TUI_ROSA);
     printf("\n");
     printf("   ____             _      ____              _    \n");
     printf("  | __ ) _   _  ___| | __ | __ )  __ _ _ __ | | __\n");
     printf("  |  _ \\| | | |/ __| |/ / |  _ \\ / _` | '_ \\| |/ /\n");
     printf("  | |_) | |_| | (__|   <  | |_) | (_| | | | |   < \n");
     printf("  |____/ \\__,_|\\___|_|\\_\\ |____/ \\__,_|_| |_|_|\\_\\\n");
-    printf(TUI_RESET);
+    printf(TUI_RESET_COLOR);
     printf("\n");
-    tui_imprimir_linea('-', TUI_ANCHO);
-    printf(TUI_CYAN "      Bienvenido a Buck Bank - Su dinero, seguro*\n" TUI_RESET);
-    printf(TUI_AMARILLO "        (*seguridad no garantizada en SSI)\n" TUI_RESET);
-    tui_imprimir_linea('-', TUI_ANCHO);
+    imprimir_linea('-', TUI_ANCHO);
+    printf(TUI_CYAN "      Bienvenido a Buck Bank - Su dinero seguro*\n" TUI_RESET_COLOR);
+    printf(TUI_AMARILLO "        (Seguridad no garantizada en SSI)\n" TUI_RESET_COLOR);
+    imprimir_linea('-', TUI_ANCHO);
     printf("\n");
 }
 
-void tui_despedida(void)
+void despedir(void)
 {
-    tui_limpiar_pantalla();
+    limpiar_pantalla();
     printf("\n");
-    tui_imprimir_linea('=', TUI_ANCHO);
-    printf(TUI_CYAN TUI_NEGRITA
-           "   Gracias por confiar en Buck Bank. Hasta pronto!\n"
-           TUI_RESET);
-    tui_imprimir_linea('=', TUI_ANCHO);
+    imprimir_linea('=', TUI_ANCHO);
+    printf(TUI_CYAN TUI_NEGRITA "   Gracias por confiar en Buck Bank. Hasta pronto!\n" TUI_RESET_COLOR);
+    imprimir_linea('=', TUI_ANCHO);
     printf("\n");
 }
 
 /* ---------- Menús ---------- */
 
-int tui_mostrar_menu(const char *titulo, const char *opciones[],
-                     int n, int incluir_volver)
+int mostrar_menu(const char *titulo, const char *opciones[], int num_opciones, int incluir_volver)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo(titulo);
+    limpiar_pantalla();
+    imprimir_titulo(titulo);
 
-    for (int i = 0; i < n; i++)
-        printf("  " TUI_NEGRITA "%d." TUI_RESET " %s\n", i + 1, opciones[i]);
+    for (int i = 0; i < num_opciones; i++)
+        printf("  " TUI_NEGRITA "%d." TUI_RESET_COLOR " %s\n", i + 1, opciones[i]);
 
     if (incluir_volver)
-        printf("  " TUI_NEGRITA "0." TUI_RESET " Volver\n");
+        printf("  " TUI_NEGRITA "0." TUI_RESET_COLOR " Volver\n");
 
-    tui_imprimir_linea('-', TUI_ANCHO);
+    imprimir_linea('-', TUI_ANCHO);
     printf("Seleccione una opcion: ");
 
     int min = incluir_volver ? 0 : 1;
-    return tui_leer_opcion(min, n);
+    return leer_opcion(min, num_opciones);
 }
 
-int tui_leer_opcion(int min, int max)
+int leer_opcion(int min, int max)
 {
     int opcion;
     int leidos;
 
     while (1) {
-        leidos = scanf("%d", &opcion);
+        leidos = scanf("%d", &opcion); 
 
-        if (leidos != 1) {
+        if (leidos != 1) { // Si scanf lee el formato que esperamos devuelve 1, sino, el formato es incorrecto
             /* Entrada no numérica: limpiamos y reintentamos. */
-            tui_limpiar_buffer_entrada();
-            tui_mensaje_error("Entrada no valida. Introduzca un numero.");
+            limpiar_buffer_entrada();
+            mensaje_error("Entrada no valida: Introduzca un numero.");
             printf("Seleccione una opcion: ");
             continue;
         }
 
-        tui_limpiar_buffer_entrada();   /* descarta el resto de la línea */
+        limpiar_buffer_entrada();   /* descarta el resto de la línea */
 
         if (opcion < min || opcion > max) {
-            tui_mensaje_error("Opcion fuera de rango. Intentelo de nuevo.");
+            mensaje_error("Opcion fuera de rango: Inténtelo de nuevo.");
             printf("Seleccione una opcion: ");
             continue;
         }
@@ -136,15 +184,15 @@ int tui_leer_opcion(int min, int max)
     }
 }
 
-void tui_leer_cadena(const char *prompt, char *destino, int tam)
+void leer_cadena(const char *prompt, char *destino, int tamano)
 {
-    if (destino == NULL || tam <= 0)
+    if (destino == NULL || tamano <= 0)
         return;
  
     printf("%s", prompt);
  
-    if (fgets(destino, tam, stdin) == NULL) {
-        destino[0] = '\0';
+    if (fgets(destino, tamano, stdin) == NULL) {
+        destino[0] = '\0'; // ponemos caracter nulo en la primera posición para dejar destino vacío
         return;
     }
  
@@ -155,31 +203,6 @@ void tui_leer_cadena(const char *prompt, char *destino, int tam)
     } else {
         /* El usuario escribió más de lo que cabía: vaciamos el resto
          * de la línea para que no estorbe en la siguiente lectura. */
-        tui_limpiar_buffer_entrada();
+        limpiar_buffer_entrada();
     }
-}
-
-/* ---------- Mensajes coloreados ---------- */
-
-void tui_mensaje_info(const char *msg)
-{
-    printf(TUI_AZUL "[i] %s" TUI_RESET "\n", msg);
-}
-
-void tui_mensaje_error(const char *msg)
-{
-    printf(TUI_ROJO "[!] %s" TUI_RESET "\n", msg);
-}
-
-void tui_mensaje_exito(const char *msg)
-{
-    printf(TUI_VERDE "[OK] %s" TUI_RESET "\n", msg);
-}
-
-/* ---------- Utilidades ---------- */
-
-void tui_pausar(void)
-{
-    printf("\n" TUI_AMARILLO "Pulse ENTER para continuar..." TUI_RESET);
-    getchar();
 }

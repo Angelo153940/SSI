@@ -7,7 +7,7 @@
 #include <string.h>
 #include <errno.h>
 #include "gestor_usuarios.h"
-#include "interfaz_TUI.h"    /* la capa de submenú usa la TUI para pintar */
+#include "interfaz_TUI.h"
 
 /* ---------- Estado interno del módulo ----------
  * Encapsulado con 'static': solo accesible desde este .c.
@@ -243,23 +243,23 @@ static void pantalla_registrar(void)
     char password[GU_MAX_PASS];
     char nombre[GU_MAX_NOMBRE];
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("REGISTRO DE USUARIO");
-    tui_mensaje_info("Deje el usuario vacio para cancelar.");
+    limpiar_pantalla();
+    imprimir_titulo("REGISTRO DE USUARIO");
+    mensaje_info("Deje el usuario vacio para cancelar.");
 
-    tui_leer_cadena("Usuario         : ", usuario, sizeof(usuario));
-    if (usuario[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    leer_cadena("Usuario         : ", usuario, sizeof(usuario));
+    if (usuario[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
-    tui_leer_cadena("Contrasena      : ", password, sizeof(password));
-    tui_leer_cadena("Nombre completo : ", nombre, sizeof(nombre));
+    leer_cadena("Contrasena      : ", password, sizeof(password));
+    leer_cadena("Nombre completo : ", nombre, sizeof(nombre));
 
     gu_resultado r = gu_registrar(usuario, password, nombre);
     if (r == GU_OK)
-        tui_mensaje_exito("Usuario registrado correctamente.");
+        mensaje_exito("Usuario registrado correctamente.");
     else
-        tui_mensaje_error(gu_strerror(r));   /* p.ej. duplicado o longitud */
+        mensaje_error(gu_strerror(r));   /* p.ej. duplicado o longitud */
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Inicio de sesión (valida usuario y contraseña) --- */
@@ -268,94 +268,94 @@ static void pantalla_login(void)
     char usuario[GU_MAX_USER];
     char password[GU_MAX_PASS];
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("INICIAR SESION");
+    limpiar_pantalla();
+    imprimir_titulo("INICIAR SESION");
 
     if (gu_hay_sesion()) {
-        tui_mensaje_info("Ya hay una sesion activa. Cierrela antes de entrar con otra.");
-        tui_pausar();
+        mensaje_info("Ya hay una sesion activa. Cierrela antes de entrar con otra.");
+        pausar();
         return;
     }
 
-    tui_mensaje_info("Deje el usuario vacio para cancelar.");
-    tui_leer_cadena("Usuario    : ", usuario, sizeof(usuario));
-    if (usuario[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    mensaje_info("Deje el usuario vacio para cancelar.");
+    leer_cadena("Usuario    : ", usuario, sizeof(usuario));
+    if (usuario[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
-    tui_leer_cadena("Contrasena : ", password, sizeof(password));
+    leer_cadena("Contrasena : ", password, sizeof(password));
 
     gu_resultado r = gu_login(usuario, password);
     if (r == GU_OK)
-        tui_mensaje_exito("Sesion iniciada. Bienvenido!");
+        mensaje_exito("Sesion iniciada. Bienvenido!");
     else
-        tui_mensaje_error(gu_strerror(r));   /* no existe o contrasena mala */
+        mensaje_error(gu_strerror(r));   /* no existe o contrasena mala */
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Cierre de sesión (logout) --- */
 static void pantalla_logout(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("CERRAR SESION");
+    limpiar_pantalla();
+    imprimir_titulo("CERRAR SESION");
 
     gu_resultado r = gu_logout();
     if (r == GU_OK)
-        tui_mensaje_exito("Sesion cerrada correctamente.");
+        mensaje_exito("Sesion cerrada correctamente.");
     else
-        tui_mensaje_error(gu_strerror(r));   /* no habia sesion */
+        mensaje_error(gu_strerror(r));   /* no habia sesion */
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Acceso a la información del usuario de la sesión --- */
 static void pantalla_info(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("MI INFORMACION");
+    limpiar_pantalla();
+    imprimir_titulo("MI INFORMACION");
 
     const Usuario *u = gu_usuario_actual();
     if (u == NULL) {
-        tui_mensaje_error("No hay sesion activa. Inicie sesion primero.");
+        mensaje_error("No hay sesion activa. Inicie sesion primero.");
     } else {
         printf("  Usuario : %s\n", u->usuario);
         printf("  Nombre  : %s\n", u->nombre);
         printf("  Saldo   : %.2f EUR\n", u->saldo);
     }
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Guardar usuarios en fichero local --- */
 static void pantalla_guardar(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("GUARDAR USUARIOS");
+    limpiar_pantalla();
+    imprimir_titulo("GUARDAR USUARIOS");
 
     gu_resultado r = gu_guardar(GU_FICHERO_DEFECTO);
     if (r == GU_OK)
-        tui_mensaje_exito("Usuarios guardados en " GU_FICHERO_DEFECTO);
+        mensaje_exito("Usuarios guardados en " GU_FICHERO_DEFECTO);
     else
-        tui_mensaje_error(gu_strerror(r));
+        mensaje_error(gu_strerror(r));
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Recuperar usuarios desde fichero local --- */
 static void pantalla_cargar(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("CARGAR USUARIOS");
+    limpiar_pantalla();
+    imprimir_titulo("CARGAR USUARIOS");
 
     gu_resultado r = gu_cargar(GU_FICHERO_DEFECTO);
     if (r == GU_OK) {
         char msg[64];
         snprintf(msg, sizeof(msg), "Cargados %d usuarios.", gu_num_usuarios());
-        tui_mensaje_exito(msg);
+        mensaje_exito(msg);
     } else {
-        tui_mensaje_error(gu_strerror(r));
+        mensaje_error(gu_strerror(r));
     }
 
-    tui_pausar();
+    pausar();
 }
 
 void gu_ejecutar_menu(void)
@@ -373,7 +373,7 @@ void gu_ejecutar_menu(void)
     int salir = 0;
     while (!salir) {
         /* incluir_volver = 1 -> añade "0. Volver" para retroceder */
-        int op = tui_mostrar_menu("GESTION DE USUARIOS", opciones, N, 1);
+        int op = mostrar_menu("GESTION DE USUARIOS", opciones, N, 1);
 
         switch (op) {
             case 1: pantalla_registrar(); break;

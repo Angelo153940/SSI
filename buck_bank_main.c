@@ -14,17 +14,18 @@
 
 int main(void)
 {
-    /* Lectura de datos al iniciar la aplicación (persistencia entre
-     * ejecuciones). La gestión de errores de lectura se centraliza
-     * en el módulo de ficheros. */
+    /* 
+        Lectura de datos al iniciar la aplicación (persistencia entre ejecuciones). 
+        La gestión de errores de lectura se centraliza en el módulo de ficheros. 
+    */
     gf_resultado carga = gf_cargar_todo();
 
-    tui_bienvenida();
+    dar_bienvenida();
     if (carga != GF_OK) {
-        tui_mensaje_error("Aviso al cargar datos:");
-        tui_mensaje_error(gf_strerror(carga));
+        mensaje_error("Aviso al cargar datos:");
+        mensaje_error(gf_strerror(carga));
     }
-    tui_pausar();
+    pausar();
 
     /* El menú principal NO incluye "Volver": aquí la salida es "Salir". */
     const char *opciones[] = {
@@ -35,13 +36,13 @@ int main(void)
         "Procesar informacion",
         "Salir"
     };
-    const int N = 6;
+    const int NUM_OPCIONES = 6;
 
     int salir = 0;
     while (!salir) {
-        int op = tui_mostrar_menu("MENU PRINCIPAL", opciones, N, 0);
+        int opcion = mostrar_menu("MENU PRINCIPAL", opciones, NUM_OPCIONES, 0);
 
-        switch (op) {
+        switch (opcion) {
             case 1:
                 gu_ejecutar_menu();
                 break;
@@ -71,11 +72,11 @@ int main(void)
     /* Escritura/actualización al salir: persistencia para la próxima vez. */
     gf_resultado guardado = gf_guardar_todo();
     if (guardado != GF_OK) {
-        tui_mensaje_error("No se pudieron guardar todos los datos al salir:");
-        tui_mensaje_error(gf_strerror(guardado));
-        tui_pausar();
+        mensaje_error("No se pudieron guardar todos los datos al salir:");
+        mensaje_error(gf_strerror(guardado));
+        pausar();
     }
 
-    tui_despedida();
+    despedir();
     return 0;
 }

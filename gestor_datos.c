@@ -298,7 +298,7 @@ static int contiene_ci(const char *texto, const char *sub)
 static int leer_double(const char *prompt, double *out)
 {
     char buf[32];
-    tui_leer_cadena(prompt, buf, sizeof(buf));
+    leer_cadena(prompt, buf, sizeof(buf));
     char *fin = NULL;
     double v = strtod(buf, &fin);
     /* Válido si se consumió algo y no quedan caracteres no numéricos. */
@@ -313,7 +313,7 @@ static int leer_double(const char *prompt, double *out)
 static gd_tipo_cuenta leer_tipo(void)
 {
     printf("Tipo (1=Corriente, 2=Ahorro): ");
-    int t = tui_leer_opcion(1, 2);
+    int t = leer_opcion(1, 2);
     return (t == 2) ? GD_AHORRO : GD_CORRIENTE;
 }
 
@@ -328,7 +328,7 @@ static void imprimir_cabecera(void)
 {
     printf("  %-14s | %-20s | %-10s | %12s\n",
            "NUMERO", "TITULAR", "TIPO", "SALDO (EUR)");
-    tui_imprimir_linea('-', 66);
+    imprimir_linea('-', 66);
 }
 
 /* --- Creación de nuevos registros --- */
@@ -338,40 +338,40 @@ static void pantalla_crear(void)
     char titular[GD_MAX_TITULAR];
     double saldo;
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("CREAR CUENTA");
-    tui_mensaje_info("Deje el numero vacio para cancelar.");
+    limpiar_pantalla();
+    imprimir_titulo("CREAR CUENTA");
+    mensaje_info("Deje el numero vacio para cancelar.");
 
-    tui_leer_cadena("Numero de cuenta : ", numero, sizeof(numero));
-    if (numero[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    leer_cadena("Numero de cuenta : ", numero, sizeof(numero));
+    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
-    tui_leer_cadena("Titular          : ", titular, sizeof(titular));
+    leer_cadena("Titular          : ", titular, sizeof(titular));
     gd_tipo_cuenta tipo = leer_tipo();
 
     if (!leer_double("Saldo inicial    : ", &saldo)) {
-        tui_mensaje_error("El saldo debe ser un numero. Operacion cancelada.");
-        tui_pausar();
+        mensaje_error("El saldo debe ser un numero. Operacion cancelada.");
+        pausar();
         return;
     }
 
     gd_resultado r = gd_crear(numero, titular, tipo, saldo);
     if (r == GD_OK)
-        tui_mensaje_exito("Cuenta creada correctamente.");
+        mensaje_exito("Cuenta creada correctamente.");
     else
-        tui_mensaje_error(gd_strerror(r));   /* duplicado o validacion */
+        mensaje_error(gd_strerror(r));   /* duplicado o validacion */
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Consulta y listado de todos los registros --- */
 static void pantalla_listar(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("LISTADO DE CUENTAS");
+    limpiar_pantalla();
+    imprimir_titulo("LISTADO DE CUENTAS");
 
     int n = gd_num_registros();
     if (n == 0) {
-        tui_mensaje_info("No hay ninguna cuenta registrada.");
+        mensaje_info("No hay ninguna cuenta registrada.");
     } else {
         imprimir_cabecera();
         for (int i = 0; i < n; i++)
@@ -379,7 +379,7 @@ static void pantalla_listar(void)
         printf("\n  Total: %d cuenta(s).\n", n);
     }
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Búsqueda por distintos criterios --- */
@@ -393,23 +393,23 @@ static void pantalla_buscar(void)
 
     int salir = 0;
     while (!salir) {
-        int op = tui_mostrar_menu("BUSCAR CUENTAS", opciones, 3, 1);
+        int op = mostrar_menu("BUSCAR CUENTAS", opciones, 3, 1);
         if (op == 0) { salir = 1; break; }
 
-        tui_limpiar_pantalla();
+        limpiar_pantalla();
         int encontrados = 0;
 
         if (op == 1) {
             char numero[GD_MAX_NUMERO];
-            tui_imprimir_titulo("BUSCAR POR NUMERO");
-            tui_leer_cadena("Numero: ", numero, sizeof(numero));
+            imprimir_titulo("BUSCAR POR NUMERO");
+            leer_cadena("Numero: ", numero, sizeof(numero));
             const Cuenta *c = gd_buscar_por_numero(numero);
             if (c) { imprimir_cabecera(); imprimir_fila(c); encontrados = 1; }
 
         } else if (op == 2) {
             char criterio[GD_MAX_TITULAR];
-            tui_imprimir_titulo("BUSCAR POR TITULAR");
-            tui_leer_cadena("Titular contiene: ", criterio, sizeof(criterio));
+            imprimir_titulo("BUSCAR POR TITULAR");
+            leer_cadena("Titular contiene: ", criterio, sizeof(criterio));
             imprimir_cabecera();
             for (int i = 0; i < gd_num_registros(); i++) {
                 const Cuenta *c = gd_obtener(i);
@@ -420,7 +420,7 @@ static void pantalla_buscar(void)
             }
 
         } else if (op == 3) {
-            tui_imprimir_titulo("BUSCAR POR TIPO");
+            imprimir_titulo("BUSCAR POR TIPO");
             gd_tipo_cuenta tipo = leer_tipo();
             imprimir_cabecera();
             for (int i = 0; i < gd_num_registros(); i++) {
@@ -433,11 +433,11 @@ static void pantalla_buscar(void)
         }
 
         if (encontrados == 0)
-            tui_mensaje_info("Sin resultados.");
+            mensaje_info("Sin resultados.");
         else
             printf("\n  %d resultado(s).\n", encontrados);
 
-        tui_pausar();
+        pausar();
     }
 }
 
@@ -448,17 +448,17 @@ static void pantalla_modificar(void)
     char titular[GD_MAX_TITULAR];
     double saldo;
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("MODIFICAR CUENTA");
-    tui_mensaje_info("Deje el numero vacio para cancelar.");
+    limpiar_pantalla();
+    imprimir_titulo("MODIFICAR CUENTA");
+    mensaje_info("Deje el numero vacio para cancelar.");
 
-    tui_leer_cadena("Numero de la cuenta a modificar: ", numero, sizeof(numero));
-    if (numero[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    leer_cadena("Numero de la cuenta a modificar: ", numero, sizeof(numero));
+    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
     const Cuenta *actual = gd_buscar_por_numero(numero);
     if (actual == NULL) {
-        tui_mensaje_error(gd_strerror(GD_ERR_NO_EXISTE));
-        tui_pausar();
+        mensaje_error(gd_strerror(GD_ERR_NO_EXISTE));
+        pausar();
         return;
     }
 
@@ -467,21 +467,21 @@ static void pantalla_modificar(void)
     imprimir_fila(actual);
     printf("\n  Introduzca los nuevos datos:\n");
 
-    tui_leer_cadena("Nuevo titular : ", titular, sizeof(titular));
+    leer_cadena("Nuevo titular : ", titular, sizeof(titular));
     gd_tipo_cuenta tipo = leer_tipo();
     if (!leer_double("Nuevo saldo   : ", &saldo)) {
-        tui_mensaje_error("El saldo debe ser un numero. Operacion cancelada.");
-        tui_pausar();
+        mensaje_error("El saldo debe ser un numero. Operacion cancelada.");
+        pausar();
         return;
     }
 
     gd_resultado r = gd_modificar(numero, titular, tipo, saldo);
     if (r == GD_OK)
-        tui_mensaje_exito("Cuenta modificada correctamente.");
+        mensaje_exito("Cuenta modificada correctamente.");
     else
-        tui_mensaje_error(gd_strerror(r));
+        mensaje_error(gd_strerror(r));
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- Eliminación de registros --- */
@@ -490,33 +490,33 @@ static void pantalla_eliminar(void)
     char numero[GD_MAX_NUMERO];
     char confirm[8];
 
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("ELIMINAR CUENTA");
-    tui_mensaje_info("Deje el numero vacio para cancelar.");
+    limpiar_pantalla();
+    imprimir_titulo("ELIMINAR CUENTA");
+    mensaje_info("Deje el numero vacio para cancelar.");
 
-    tui_leer_cadena("Numero de la cuenta a eliminar: ", numero, sizeof(numero));
-    if (numero[0] == '\0') { tui_mensaje_info("Operacion cancelada."); tui_pausar(); return; }
+    leer_cadena("Numero de la cuenta a eliminar: ", numero, sizeof(numero));
+    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
 
     const Cuenta *c = gd_buscar_por_numero(numero);
     if (c == NULL) {
-        tui_mensaje_error(gd_strerror(GD_ERR_NO_EXISTE));
-        tui_pausar();
+        mensaje_error(gd_strerror(GD_ERR_NO_EXISTE));
+        pausar();
         return;
     }
 
     imprimir_cabecera();
     imprimir_fila(c);
-    tui_leer_cadena("\nConfirmar eliminacion? (s/n): ", confirm, sizeof(confirm));
+    leer_cadena("\nConfirmar eliminacion? (s/n): ", confirm, sizeof(confirm));
 
     if (confirm[0] == 's' || confirm[0] == 'S') {
         gd_resultado r = gd_eliminar(numero);
-        if (r == GD_OK) tui_mensaje_exito("Cuenta eliminada.");
-        else            tui_mensaje_error(gd_strerror(r));
+        if (r == GD_OK) mensaje_exito("Cuenta eliminada.");
+        else            mensaje_error(gd_strerror(r));
     } else {
-        tui_mensaje_info("Eliminacion cancelada.");
+        mensaje_info("Eliminacion cancelada.");
     }
 
-    tui_pausar();
+    pausar();
 }
 
 void gd_ejecutar_menu(void)
@@ -532,7 +532,7 @@ void gd_ejecutar_menu(void)
 
     int salir = 0;
     while (!salir) {
-        int op = tui_mostrar_menu("GESTION DE DATOS (CUENTAS)", opciones, N, 1);
+        int op = mostrar_menu("GESTION DE DATOS (CUENTAS)", opciones, N, 1);
         switch (op) {
             case 1: pantalla_crear();     break;
             case 2: pantalla_listar();    break;

@@ -167,7 +167,7 @@ static void pantalla_ordenar(void)
         "Saldo (menor a mayor)",
         "Titular (A-Z)"
     };
-    int c = tui_mostrar_menu("ORDENAR / FILTRAR CUENTAS", crit, 3, 1);
+    int c = mostrar_menu("ORDENAR / FILTRAR CUENTAS", crit, 3, 1);
     if (c == 0) return;
 
     const char *filtros[] = {
@@ -175,22 +175,22 @@ static void pantalla_ordenar(void)
         "Solo corrientes",
         "Solo ahorro"
     };
-    int fil = tui_mostrar_menu("FILTRAR POR TIPO", filtros, 3, 1);
+    int fil = mostrar_menu("FILTRAR POR TIPO", filtros, 3, 1);
     if (fil == 0) return;
 
     int n = gd_num_registros();
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("CUENTAS ORDENADAS");
+    limpiar_pantalla();
+    imprimir_titulo("CUENTAS ORDENADAS");
 
     if (n == 0) {
-        tui_mensaje_info("No hay cuentas registradas.");
-        tui_pausar();
+        mensaje_info("No hay cuentas registradas.");
+        pausar();
         return;
     }
 
     /* Construimos un array de índices con los que pasan el filtro. */
     int *idx = malloc(sizeof(int) * n);
-    if (idx == NULL) { tui_mensaje_error("Sin memoria."); tui_pausar(); return; }
+    if (idx == NULL) { mensaje_error("Sin memoria."); pausar(); return; }
 
     /* fil: 1 = Todas, 2 = Solo corrientes, 3 = Solo ahorro. */
     int m = 0;
@@ -207,7 +207,7 @@ static void pantalla_ordenar(void)
     else qsort(idx, m, sizeof(int), cmp_titular);
 
     if (m == 0) {
-        tui_mensaje_info("Ninguna cuenta cumple el filtro.");
+        mensaje_info("Ninguna cuenta cumple el filtro.");
     } else {
         imprimir_cabecera_pant();
         for (int i = 0; i < m; i++)
@@ -216,19 +216,19 @@ static void pantalla_ordenar(void)
     }
 
     free(idx);
-    tui_pausar();
+    pausar();
 }
 
 /* --- 2. Estadísticas / resumen --- */
 static void pantalla_estadisticas(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("ESTADISTICAS DEL BANCO");
+    limpiar_pantalla();
+    imprimir_titulo("ESTADISTICAS DEL BANCO");
 
     ProcStats s = proc_calcular_stats();
     if (s.n == 0) {
-        tui_mensaje_info("No hay cuentas para calcular estadisticas.");
-        tui_pausar();
+        mensaje_info("No hay cuentas para calcular estadisticas.");
+        pausar();
         return;
     }
 
@@ -245,22 +245,22 @@ static void pantalla_estadisticas(void)
     printf("  Menor saldo     : %s (%s) -> %.2f EUR\n",
            mn->numero, mn->titular, mn->saldo);
 
-    tui_pausar();
+    pausar();
 }
 
 /* --- 3. Generar informe --- */
 static void pantalla_informe(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("GENERAR INFORME");
+    limpiar_pantalla();
+    imprimir_titulo("GENERAR INFORME");
 
     int err = proc_generar_informe(PROC_FICHERO_INFORME);
     if (err == 0)
-        tui_mensaje_exito("Informe generado en " PROC_FICHERO_INFORME);
+        mensaje_exito("Informe generado en " PROC_FICHERO_INFORME);
     else
-        tui_mensaje_error("No se pudo generar el informe.");
+        mensaje_error("No se pudo generar el informe.");
 
-    tui_pausar();
+    pausar();
 }
 
 /* ============================================================
@@ -278,7 +278,7 @@ void proc_ejecutar_menu(void)
 
     int salir = 0;
     while (!salir) {
-        int op = tui_mostrar_menu("PROCESAMIENTO DE INFORMACION", opciones, N, 1);
+        int op = mostrar_menu("PROCESAMIENTO DE INFORMACION", opciones, N, 1);
         switch (op) {
             case 1: pantalla_ordenar();      break;
             case 2: pantalla_estadisticas(); break;

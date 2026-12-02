@@ -128,55 +128,55 @@ static void linea_estado(const char *etiqueta, const char *ruta, int registros)
 
 static void pantalla_guardar(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("GUARDAR TODOS LOS DATOS");
+    limpiar_pantalla();
+    imprimir_titulo("GUARDAR TODOS LOS DATOS");
 
     gf_resultado r = gf_guardar_todo();
     if (r == GF_OK)
-        tui_mensaje_exito("Todos los datos se han guardado correctamente.");
+        mensaje_exito("Todos los datos se han guardado correctamente.");
     else
-        tui_mensaje_error(gf_strerror(r));
+        mensaje_error(gf_strerror(r));
 
-    tui_pausar();
+    pausar();
 }
 
 static void pantalla_cargar(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("RECARGAR DATOS DESDE FICHERO");
+    limpiar_pantalla();
+    imprimir_titulo("RECARGAR DATOS DESDE FICHERO");
 
     gf_resultado r = gf_cargar_todo();
     if (r == GF_OK) {
         char msg[80];
         snprintf(msg, sizeof(msg), "Datos recargados: %d usuarios, %d cuentas.",
                  gu_num_usuarios(), gd_num_registros());
-        tui_mensaje_exito(msg);
+        mensaje_exito(msg);
     } else {
-        tui_mensaje_error(gf_strerror(r));
+        mensaje_error(gf_strerror(r));
     }
 
-    tui_pausar();
+    pausar();
 }
 
 static void pantalla_estado(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("ESTADO DE LOS FICHEROS");
+    limpiar_pantalla();
+    imprimir_titulo("ESTADO DE LOS FICHEROS");
 
     printf("  %-12s | %-14s | %-22s | %s\n",
            "DATOS", "FICHERO", "ESTADO", "REGISTROS");
-    tui_imprimir_linea('-', 66);
+    imprimir_linea('-', 66);
 
     linea_estado("Usuarios", GU_FICHERO_DEFECTO, gu_num_usuarios());
     linea_estado("Cuentas",  GD_FICHERO_DEFECTO, gd_num_registros());
 
-    tui_pausar();
+    pausar();
 }
 
 static void pantalla_backup(void)
 {
-    tui_limpiar_pantalla();
-    tui_imprimir_titulo("COPIA DE SEGURIDAD");
+    limpiar_pantalla();
+    imprimir_titulo("COPIA DE SEGURIDAD");
 
     /* Antes de copiar, nos aseguramos de que lo que hay en disco
      * está actualizado con lo que hay en memoria. */
@@ -186,16 +186,16 @@ static void pantalla_backup(void)
     gf_resultado r2 = gf_copiar_fichero(GD_FICHERO_DEFECTO, GD_FICHERO_DEFECTO ".bak");
 
     if (r1 == GF_OK)
-        tui_mensaje_exito("Copia de usuarios -> " GU_FICHERO_DEFECTO ".bak");
+        mensaje_exito("Copia de usuarios -> " GU_FICHERO_DEFECTO ".bak");
     else
-        tui_mensaje_error("Usuarios: no se pudo copiar (puede que no exista aun).");
+        mensaje_error("Usuarios: no se pudo copiar (puede que no exista aun).");
 
     if (r2 == GF_OK)
-        tui_mensaje_exito("Copia de cuentas  -> " GD_FICHERO_DEFECTO ".bak");
+        mensaje_exito("Copia de cuentas  -> " GD_FICHERO_DEFECTO ".bak");
     else
-        tui_mensaje_error("Cuentas: no se pudo copiar (puede que no exista aun).");
+        mensaje_error("Cuentas: no se pudo copiar (puede que no exista aun).");
 
-    tui_pausar();
+    pausar();
 }
 
 void gf_ejecutar_menu(void)
@@ -210,7 +210,7 @@ void gf_ejecutar_menu(void)
 
     int salir = 0;
     while (!salir) {
-        int op = tui_mostrar_menu("GESTION DE FICHEROS", opciones, N, 1);
+        int op = mostrar_menu("GESTION DE FICHEROS", opciones, N, 1);
         switch (op) {
             case 1: pantalla_guardar(); break;
             case 2: pantalla_cargar();  break;

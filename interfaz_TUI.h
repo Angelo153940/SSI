@@ -12,7 +12,7 @@
  * ============================================================ */
 
 /* ---------- Códigos de color ANSI ---------- */
-#define TUI_RESET   "\x1b[0m"
+#define TUI_RESET_COLOR   "\x1b[0m"
 #define TUI_ROJO    "\x1b[31m"
 #define TUI_VERDE   "\x1b[32m"
 #define TUI_AMARILLO "\x1b[93m"
@@ -27,26 +27,37 @@
 /* ---------- Limpieza y buffer ---------- */
 
 /* Limpia la pantalla de la terminal. */
-void tui_limpiar_pantalla(void);
+void limpiar_pantalla(void);
 
 /* Vacía el buffer de stdin (evita bugs al mezclar scanf/fgets). */
-void tui_limpiar_buffer_entrada(void);
+void limpiar_buffer_entrada(void);
+
+/* ---------- Mensajes coloreados ---------- */
+
+void mensaje_info(const char *msg);    /* azul  */
+void mensaje_error(const char *msg);   /* rojo  */
+void mensaje_exito(const char *msg);   /* verde */
+
+/* ---------- Utilidades ---------- */
+
+/* "Pulse ENTER para continuar..." */
+void pausar(void);
 
 /* ---------- Pantallas fijas ---------- */
 
 /* Pantalla de bienvenida con el logo de Buck Bank. */
-void tui_bienvenida(void);
+void dar_bienvenida(void);
 
 /* Mensaje de cierre al salir. */
-void tui_despedida(void);
+void despedir(void);
 
 /* ---------- Dibujo de marcos ---------- */
 
 /* Dibuja una línea separadora de 'longitud' caracteres 'c'. */
-void tui_imprimir_linea(char c, int longitud);
+void imprimir_linea(char c, int longitud);
 
 /* Dibuja un título centrado dentro de un marco. */
-void tui_imprimir_titulo(const char *titulo);
+void imprimir_titulo(const char *titulo);
 
 /* ---------- Menús ---------- */
 
@@ -59,14 +70,13 @@ void tui_imprimir_titulo(const char *titulo);
  *
  * Devuelve el número de la opción seleccionada (0..n si incluir_volver).
  */
-int tui_mostrar_menu(const char *titulo, const char *opciones[],
-                     int n, int incluir_volver);
+int mostrar_menu(const char *titulo, const char *opciones[], int num_opciones, int incluir_volver);
 
 /*
  * Lee un número entero por teclado validando que esté en [min, max]
  * y gestionando entradas no numéricas. Repite hasta obtener algo válido.
  */
-int tui_leer_opcion(int min, int max);
+int leer_opcion(int min, int max);
 
 /*
  * Lee una línea de texto por teclado de forma segura.
@@ -75,17 +85,6 @@ int tui_leer_opcion(int min, int max);
  *   tam     -> tamaño del buffer (incluye el '\0')
  * Elimina el salto de línea final y nunca desborda el buffer.
  */
-void tui_leer_cadena(const char *prompt, char *destino, int tam);
-
-/* ---------- Mensajes coloreados ---------- */
-
-void tui_mensaje_info(const char *msg);    /* azul  */
-void tui_mensaje_error(const char *msg);   /* rojo  */
-void tui_mensaje_exito(const char *msg);   /* verde */
-
-/* ---------- Utilidades ---------- */
-
-/* "Pulse ENTER para continuar..." */
-void tui_pausar(void);
+void leer_cadena(const char *prompt, char *destino, int tamano);
 
 #endif /* INTERFAZ_TUI_H */
