@@ -20,12 +20,9 @@ static int     sesion_actual = -1;   /* índice del usuario logueado, -1 = ningu
  * (incluyendo el '\0'). Devuelve 1 si es válida, 0 si no. */
 static int cadena_valida(const char *cadena, size_t max)
 {
-    if (cadena == NULL)
-        return 0;
+    if (cadena == NULL) return 0;
     size_t len = strlen(cadena);
-    if (len == 0 || len >= max)
-        return 0;
-    return 1;
+    return (len > 0 && len < max);
 }
 
 /* Devuelve el índice del usuario con ese nombre, o -1 si no existe. */

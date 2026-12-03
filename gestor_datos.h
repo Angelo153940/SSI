@@ -1,32 +1,18 @@
 #ifndef GESTOR_DATOS_H
 #define GESTOR_DATOS_H
 
-/* ============================================================
- *  gestor_datos.h
- *  Módulo de gestión de datos (registros) para Buck Bank.
- *
- *  Cada "registro" es una CUENTA BANCARIA. Cubre:
- *    - Creación de nuevos registros
- *    - Consulta y listado
- *    - Búsqueda por distintos criterios
- *    - Modificación de registros existentes
- *    - Eliminación de registros
- *    - Validación de los datos introducidos
- *    - Persistencia en fichero local
- * ============================================================ */
-
 /* ---------- Límites ---------- */
 #define GD_MAX_REGISTROS 100
 #define GD_MAX_NUMERO    16    /* identificador de la cuenta (único)  */
 #define GD_MAX_TITULAR   64    /* nombre del titular                  */
 
-#define GD_FICHERO_DEFECTO "cuentas.dat"
+#define GD_FICHERO_CUENTAS "cuentas.dat"
 
 /* ---------- Tipo de cuenta ---------- */
 typedef enum {
     GD_CORRIENTE = 0,
     GD_AHORRO    = 1
-} gd_tipo_cuenta;
+} tipo_cuenta;
 
 /* ---------- Códigos de retorno ---------- */
 typedef enum {
@@ -46,7 +32,7 @@ typedef enum {
 typedef struct {
     char            numero[GD_MAX_NUMERO];
     char            titular[GD_MAX_TITULAR];
-    gd_tipo_cuenta  tipo;
+    tipo_cuenta  tipo_cuenta;
     double          saldo;
 } Cuenta;
 
@@ -62,13 +48,11 @@ gd_resultado gd_guardar(const char *ruta);
  * ============================================================ */
 
 /* Crear: valida los datos, controla duplicados y añade el registro. */
-gd_resultado gd_crear(const char *numero, const char *titular,
-                      gd_tipo_cuenta tipo, double saldo);
+gd_resultado gd_crear(const char *numero, const char *titular, tipo_cuenta tipo_cuenta, double saldo);
 
 /* Modificar: busca por 'numero' y actualiza titular, tipo y saldo
  * (el número de cuenta es la clave y no se cambia). */
-gd_resultado gd_modificar(const char *numero, const char *nuevo_titular,
-                          gd_tipo_cuenta nuevo_tipo, double nuevo_saldo);
+gd_resultado gd_modificar(const char *numero, const char *nuevo_titular, tipo_cuenta nuevo_tipo, double nuevo_saldo);
 
 /* Eliminar el registro con ese número. */
 gd_resultado gd_eliminar(const char *numero);
@@ -92,7 +76,7 @@ gd_resultado gd_transferir(const char *origen, const char *destino, double impor
 int gd_num_registros(void);
 
 /* Devuelve el registro en la posición 'indice' (0..n-1) o NULL. */
-const Cuenta *gd_obtener(int indice);
+const Cuenta *gd_get_cuenta(int indice);
 
 /* Busca por número exacto. Devuelve puntero o NULL. */
 const Cuenta *gd_buscar_por_numero(const char *numero);
@@ -102,7 +86,7 @@ const Cuenta *gd_buscar_por_numero(const char *numero);
  * ============================================================ */
 
 /* Nombre legible del tipo de cuenta. */
-const char *gd_tipo_cadena(gd_tipo_cuenta tipo);
+const char *gd_tipo_cadena(tipo_cuenta tipo_cuenta);
 
 /* Texto descriptivo de un código gd_resultado. */
 const char *gd_strerror(gd_resultado codigo);

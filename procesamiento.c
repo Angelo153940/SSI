@@ -26,15 +26,15 @@ ProcStats proc_calcular_stats(void)
     s.idx_min = -1;
 
     for (int i = 0; i < s.n; i++) {
-        const Cuenta *c = gd_obtener(i);
+        const Cuenta *c = gd_get_cuenta(i);
         s.total += c->saldo;
 
-        if (c->tipo == GD_CORRIENTE) s.n_corriente++;
+        if (c->tipo_cuenta == GD_CORRIENTE) s.n_corriente++;
         else                         s.n_ahorro++;
 
-        if (s.idx_max == -1 || c->saldo > gd_obtener(s.idx_max)->saldo)
+        if (s.idx_max == -1 || c->saldo > gd_get_cuenta(s.idx_max)->saldo)
             s.idx_max = i;
-        if (s.idx_min == -1 || c->saldo < gd_obtener(s.idx_min)->saldo)
+        if (s.idx_min == -1 || c->saldo < gd_get_cuenta(s.idx_min)->saldo)
             s.idx_min = i;
     }
 
@@ -50,8 +50,8 @@ ProcStats proc_calcular_stats(void)
 
 static int cmp_saldo_desc(const void *a, const void *b)
 {
-    double sa = gd_obtener(*(const int *) a)->saldo;
-    double sb = gd_obtener(*(const int *) b)->saldo;
+    double sa = gd_get_cuenta(*(const int *) a)->saldo;
+    double sb = gd_get_cuenta(*(const int *) b)->saldo;
     if (sa < sb) return 1;
     if (sa > sb) return -1;
     return 0;
@@ -64,8 +64,8 @@ static int cmp_saldo_asc(const void *a, const void *b)
 
 static int cmp_titular(const void *a, const void *b)
 {
-    const char *ta = gd_obtener(*(const int *) a)->titular;
-    const char *tb = gd_obtener(*(const int *) b)->titular;
+    const char *ta = gd_get_cuenta(*(const int *) a)->titular;
+    const char *tb = gd_get_cuenta(*(const int *) b)->titular;
     return strcmp(ta, tb);
 }
 
@@ -84,7 +84,7 @@ static void escribir_cabecera(FILE *f)
 static void escribir_fila(FILE *f, const Cuenta *c)
 {
     fprintf(f, "  %-14s | %-20s | %-10s | %12.2f\n",
-            c->numero, c->titular, gd_tipo_cadena(c->tipo), c->saldo);
+            c->numero, c->titular, gd_tipo_cadena(c->tipo_cuenta), c->saldo);
 }
 
 static void escribir_stats(FILE *f, ProcStats s)
@@ -96,12 +96,12 @@ static void escribir_stats(FILE *f, ProcStats s)
     fprintf(f, "  Corrientes      : %d\n", s.n_corriente);
     fprintf(f, "  Ahorro          : %d\n", s.n_ahorro);
     if (s.idx_max != -1) {
-        const Cuenta *mx = gd_obtener(s.idx_max);
+        const Cuenta *mx = gd_get_cuenta(s.idx_max);
         fprintf(f, "  Mayor saldo     : %s (%s) -> %.2f EUR\n",
                 mx->numero, mx->titular, mx->saldo);
     }
     if (s.idx_min != -1) {
-        const Cuenta *mn = gd_obtener(s.idx_min);
+        const Cuenta *mn = gd_get_cuenta(s.idx_min);
         fprintf(f, "  Menor saldo     : %s (%s) -> %.2f EUR\n",
                 mn->numero, mn->titular, mn->saldo);
     }
@@ -137,7 +137,7 @@ int proc_generar_informe(const char *ruta)
 
         escribir_cabecera(f);
         for (int i = 0; i < n; i++)
-            escribir_fila(f, gd_obtener(idx[i]));
+            escribir_fila(f, gd_get_cuenta(idx[i]));
         free(idx);
     }
 
@@ -195,9 +195,9 @@ static void pantalla_ordenar(void)
     /* fil: 1 = Todas, 2 = Solo corrientes, 3 = Solo ahorro. */
     int m = 0;
     for (int i = 0; i < n; i++) {
-        const Cuenta *cu = gd_obtener(i);
-        if (fil == 2 && cu->tipo != GD_CORRIENTE) continue;
-        if (fil == 3 && cu->tipo != GD_AHORRO)    continue;
+        const Cuenta *cu = gd_get_cuenta(i);
+        if (fil == 2 && cu->tipo_cuenta != GD_CORRIENTE) continue;
+        if (fil == 3 && cu->tipo_cuenta != GD_AHORRO)    continue;
         idx[m++] = i;
     }
 
@@ -211,7 +211,7 @@ static void pantalla_ordenar(void)
     } else {
         imprimir_cabecera_pant();
         for (int i = 0; i < m; i++)
-            escribir_fila(stdout, gd_obtener(idx[i]));
+            escribir_fila(stdout, gd_get_cuenta(idx[i]));
         printf("\n  %d cuenta(s).\n", m);
     }
 
@@ -238,8 +238,8 @@ static void pantalla_estadisticas(void)
     printf("  Corrientes      : %d\n", s.n_corriente);
     printf("  Ahorro          : %d\n", s.n_ahorro);
 
-    const Cuenta *mx = gd_obtener(s.idx_max);
-    const Cuenta *mn = gd_obtener(s.idx_min);
+    const Cuenta *mx = gd_get_cuenta(s.idx_max);
+    const Cuenta *mn = gd_get_cuenta(s.idx_min);
     printf("  Mayor saldo     : %s (%s) -> %.2f EUR\n",
            mx->numero, mx->titular, mx->saldo);
     printf("  Menor saldo     : %s (%s) -> %.2f EUR\n",

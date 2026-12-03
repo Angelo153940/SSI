@@ -19,10 +19,10 @@ static int    num_registros = 0;
  *  Utilidades internas
  * ============================================================ */
 
-static int cadena_valida(const char *s, size_t max)
+static int cadena_valida(const char *cadena, size_t max)
 {
-    if (s == NULL) return 0;
-    size_t len = strlen(s);
+    if (cadena == NULL) return 0;
+    size_t len = strlen(cadena);
     return (len > 0 && len < max);
 }
 
@@ -44,12 +44,11 @@ static int indice_por_numero(const char *numero)
  *   - saldo: no negativo
  * Devuelve 1 si es válido, 0 si no.
  */
-static int validar_datos(const char *numero, const char *titular,
-                         gd_tipo_cuenta tipo, double saldo)
+static int validar_datos(const char *numero, const char *titular, tipo_cuenta tipo_cuenta, double saldo)
 {
     if (!cadena_valida(numero, GD_MAX_NUMERO))   return 0;
     if (!cadena_valida(titular, GD_MAX_TITULAR)) return 0;
-    if (tipo != GD_CORRIENTE && tipo != GD_AHORRO) return 0;
+    if (tipo_cuenta != GD_CORRIENTE && tipo_cuenta != GD_AHORRO) return 0;
     if (saldo < 0.0) return 0;
     return 1;
 }
@@ -75,26 +74,27 @@ gd_resultado gd_cargar(const char *ruta)
     char linea[256];
 
     /* Formato:  numero;titular;tipo;saldo  (tipo como entero 0/1) */
-    while (num_registros < GD_MAX_REGISTROS &&
-           fgets(linea, sizeof(linea), f) != NULL) {
+    while (num_registros < GD_MAX_REGISTROS && fgets(linea, sizeof(linea), f) != NULL) {
 
         Cuenta c;
         int tipo_int = 0;
-        int leidos = sscanf(linea, "%15[^;];%63[^;];%d;%lf",
-                            c.numero, c.titular, &tipo_int, &c.saldo);
+        int leidos = sscanf(linea, "%15[^;];%63[^;];%d;%lf", c.numero, c.titular, &tipo_int, &c.saldo);
 
         if (leidos == 4) {
-            c.tipo = (tipo_int == GD_AHORRO) ? GD_AHORRO : GD_CORRIENTE;
+            c.tipo_cuenta = (tipo_int == GD_AHORRO) ? GD_AHORRO : GD_CORRIENTE;
             /* Solo cargamos registros que superen la validación. */
-            if (validar_datos(c.numero, c.titular, c.tipo, c.saldo)) {
+            if (validar_datos(c.numero, c.titular, c.tipo_cuenta, c.saldo)) {
                 registros[num_registros] = c;
                 num_registros++;
             }
         }
     }
 
-    fclose(f);
-    return GD_OK;
+    /* Detectamos errores de lectura y de cierre. */
+    int error = 0;
+    if (ferror(f)) error = 1;
+    if (fclose(f) != 0) error = 1;
+    return error ? GD_ERR_FICHERO : GD_OK;
 }
 
 gd_resultado gd_guardar(const char *ruta)
@@ -109,16 +109,16 @@ gd_resultado gd_guardar(const char *ruta)
         if (fprintf(f, "%s;%s;%d;%.2f\n",
                     registros[i].numero,
                     registros[i].titular,
-                    (int) registros[i].tipo,
+                    (int) registros[i].tipo_cuenta,
                     registros[i].saldo) < 0) {
             error = 1;
             break;
         }
     }
 
+    /* Detectamos errores de escritura (disco lleno, etc.) y de cierre. */
     if (ferror(f)) error = 1;
     if (fclose(f) != 0) error = 1;
-
     return error ? GD_ERR_FICHERO : GD_OK;
 }
 
@@ -126,10 +126,9 @@ gd_resultado gd_guardar(const char *ruta)
  *  CRUD
  * ============================================================ */
 
-gd_resultado gd_crear(const char *numero, const char *titular,
-                      gd_tipo_cuenta tipo, double saldo)
+gd_resultado gd_crear(const char *numero, const char *titular, tipo_cuenta tipo_cuenta, double saldo)
 {
-    if (!validar_datos(numero, titular, tipo, saldo))
+    if (!validar_datos(numero, titular, tipo_cuenta, saldo))
         return GD_ERR_VALIDACION;
 
     if (indice_por_numero(numero) != -1)
@@ -143,15 +142,14 @@ gd_resultado gd_crear(const char *numero, const char *titular,
     c->numero[GD_MAX_NUMERO - 1] = '\0';
     strncpy(c->titular, titular, GD_MAX_TITULAR - 1);
     c->titular[GD_MAX_TITULAR - 1] = '\0';
-    c->tipo = tipo;
+    c->tipo_cuenta = tipo_cuenta;
     c->saldo = saldo;
 
     num_registros++;
     return GD_OK;
 }
 
-gd_resultado gd_modificar(const char *numero, const char *nuevo_titular,
-                          gd_tipo_cuenta nuevo_tipo, double nuevo_saldo)
+gd_resultado gd_modificar(const char *numero, const char *nuevo_titular, tipo_cuenta nuevo_tipo, double nuevo_saldo)
 {
     int idx = indice_por_numero(numero);
     if (idx == -1)
@@ -163,7 +161,7 @@ gd_resultado gd_modificar(const char *numero, const char *nuevo_titular,
 
     strncpy(registros[idx].titular, nuevo_titular, GD_MAX_TITULAR - 1);
     registros[idx].titular[GD_MAX_TITULAR - 1] = '\0';
-    registros[idx].tipo = nuevo_tipo;
+    registros[idx].tipo_cuenta = nuevo_tipo;
     registros[idx].saldo = nuevo_saldo;
 
     return GD_OK;
@@ -229,7 +227,7 @@ int gd_num_registros(void)
     return num_registros;
 }
 
-const Cuenta *gd_obtener(int indice)
+const Cuenta *gd_get_cuenta(int indice)
 {
     if (indice < 0 || indice >= num_registros)
         return NULL;
@@ -246,9 +244,9 @@ const Cuenta *gd_buscar_por_numero(const char *numero)
  *  Utilidades públicas
  * ============================================================ */
 
-const char *gd_tipo_cadena(gd_tipo_cuenta tipo)
+const char *gd_tipo_cadena(tipo_cuenta tipo_cuenta)
 {
-    switch (tipo) {
+    switch (tipo_cuenta) {
         case GD_CORRIENTE: return "Corriente";
         case GD_AHORRO:    return "Ahorro";
         default:           return "Desconocido";
@@ -264,7 +262,7 @@ const char *gd_strerror(gd_resultado codigo)
         case GD_ERR_LLENO:     return "No caben mas registros";
         case GD_ERR_NO_EXISTE: return "No existe una cuenta con ese numero";
         case GD_ERR_FICHERO:   return "Error de fichero";
-        case GD_ERR_VALIDACION:return "Datos invalidos (revise los campos)";
+        case GD_ERR_VALIDACION:return "Datos inválidos (revise los campos)";
         case GD_ERR_IMPORTE:   return "El importe debe ser mayor que cero";
         case GD_ERR_SALDO:     return "Fondos insuficientes";
         case GD_ERR_MISMA_CUENTA: return "Origen y destino no pueden ser la misma cuenta";
@@ -276,18 +274,16 @@ const char *gd_strerror(gd_resultado codigo)
  *  Interfaz interactiva (submenú)
  * ============================================================ */
 
-/* Compara dos cadenas ignorando mayúsculas/minúsculas; 1 si 'sub'
- * aparece dentro de 'texto'. Para la búsqueda parcial por titular. */
-static int contiene_ci(const char *texto, const char *sub)
+/* Compara dos cadenas ignorando mayúsculas/minúsculas; 1 si 'subcadena'
+ * aparece dentro de 'cadena'. Para la búsqueda parcial por titular. */
+static int contiene_cadena(const char *cadena, const char *subcadena)
 {
-    size_t lt = strlen(texto), ls = strlen(sub);
+    size_t lc = strlen(cadena), ls = strlen(subcadena);
     if (ls == 0) return 1;
-    if (ls > lt) return 0;
-    for (size_t i = 0; i + ls <= lt; i++) {
+    if (ls > lc) return 0;
+    for (size_t i = 0; i + ls <= lc; i++) {
         size_t j = 0;
-        while (j < ls &&
-               tolower((unsigned char) texto[i + j]) ==
-               tolower((unsigned char) sub[j]))
+        while (j < ls && tolower((unsigned char) cadena[i + j]) == tolower((unsigned char) subcadena[j]))
             j++;
         if (j == ls) return 1;
     }
@@ -295,33 +291,57 @@ static int contiene_ci(const char *texto, const char *sub)
 }
 
 /* Lee un double por teclado. Devuelve 1 si es un número válido. */
-static int leer_double(const char *prompt, double *out)
+static int leer_double(const char *prompt, double *salida)
 {
     char buf[32];
     leer_cadena(prompt, buf, sizeof(buf));
+    if (cancelar(buf)) return -1;
     char *fin = NULL;
-    double v = strtod(buf, &fin);
+    double valor_leido = strtod(buf, &fin); // convierte string a double y fin apunta al primer caracter no númerico
     /* Válido si se consumió algo y no quedan caracteres no numéricos. */
     if (fin == buf) return 0;
-    while (*fin == ' ' || *fin == '\n' || *fin == '\t') fin++;
+    while (*fin == ' ' || *fin == '\n' || *fin == '\t') fin++; // ignorar espacios en blanco
     if (*fin != '\0') return 0;
-    *out = v;
+    *salida = valor_leido;
     return 1;
 }
 
 /* Lee el tipo de cuenta (1 = Corriente, 2 = Ahorro). */
-static gd_tipo_cuenta leer_tipo(void)
+static tipo_cuenta leer_tipo(void)
 {
-    printf("Tipo (1=Corriente, 2=Ahorro): ");
-    int t = leer_opcion(1, 2);
-    return (t == 2) ? GD_AHORRO : GD_CORRIENTE;
+    char entrada[32];
+    char *fin;
+    long opcion;
+
+    while (1) {
+        leer_cadena("Tipo (1=Corriente, 2=Ahorro): ", entrada, sizeof(entrada));
+        if (cancelar(entrada)) return -1;
+
+        opcion = strtol(entrada, &fin, 10); // convierte string a int y fin apunta al primer caracter no númerico
+        /* Comprobamos que se haya introducido un número. */
+        if (fin == entrada) { // fin sigue apuntando al inicio de entrada por lo que no se casteó nada
+            mensaje_error("Debe introducir un numero.");
+            continue;
+        }
+
+        /* Ignoramos posibles espacios al final. */
+        while (*fin == ' ' || *fin == '\t')
+            fin++;
+
+        /* Comprobamos que no queden caracteres adicionales y que la opción sea 1 o 2. */
+        if (*fin != '\0' || (opcion != 1 && opcion != 2)) {
+            mensaje_error("Entrada no válida.");
+            continue;
+        }
+
+        return (opcion == 2) ? GD_AHORRO : GD_CORRIENTE;
+    }
 }
 
 /* Imprime una cuenta en una línea de tabla. */
 static void imprimir_fila(const Cuenta *c)
 {
-    printf("  %-14s | %-20s | %-10s | %12.2f\n",
-           c->numero, c->titular, gd_tipo_cadena(c->tipo), c->saldo);
+    printf("  %-14s | %-20s | %-10s | %12.2f\n", c->numero, c->titular, gd_tipo_cadena(c->tipo_cuenta), c->saldo);
 }
 
 static void imprimir_cabecera(void)
@@ -340,21 +360,24 @@ static void pantalla_crear(void)
 
     limpiar_pantalla();
     imprimir_titulo("CREAR CUENTA");
-    mensaje_info("Deje el numero vacio para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
 
     leer_cadena("Numero de cuenta : ", numero, sizeof(numero));
-    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
-
+    if (cancelar(numero)) return;
     leer_cadena("Titular          : ", titular, sizeof(titular));
-    gd_tipo_cuenta tipo = leer_tipo();
+    if (cancelar(titular)) return;
+    tipo_cuenta tipo_cuenta = leer_tipo();
+    if (tipo_cuenta == -1) return;
 
-    if (!leer_double("Saldo inicial    : ", &saldo)) {
-        mensaje_error("El saldo debe ser un numero. Operacion cancelada.");
+    int resultado = leer_double("Saldo inicial    : ", &saldo);
+    if (resultado == -1) return;
+    if (resultado == 0) {
+        mensaje_error("El saldo debe ser un número. Operacion cancelada.");
         pausar();
         return;
     }
 
-    gd_resultado r = gd_crear(numero, titular, tipo, saldo);
+    gd_resultado r = gd_crear(numero, titular, tipo_cuenta, saldo);
     if (r == GD_OK)
         mensaje_exito("Cuenta creada correctamente.");
     else
@@ -375,7 +398,7 @@ static void pantalla_listar(void)
     } else {
         imprimir_cabecera();
         for (int i = 0; i < n; i++)
-            imprimir_fila(gd_obtener(i));
+            imprimir_fila(gd_get_cuenta(i));
         printf("\n  Total: %d cuenta(s).\n", n);
     }
 
@@ -402,18 +425,22 @@ static void pantalla_buscar(void)
         if (op == 1) {
             char numero[GD_MAX_NUMERO];
             imprimir_titulo("BUSCAR POR NUMERO");
+            mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
             leer_cadena("Numero: ", numero, sizeof(numero));
+            if (cancelar(numero)) continue;
             const Cuenta *c = gd_buscar_por_numero(numero);
             if (c) { imprimir_cabecera(); imprimir_fila(c); encontrados = 1; }
 
         } else if (op == 2) {
             char criterio[GD_MAX_TITULAR];
             imprimir_titulo("BUSCAR POR TITULAR");
+            mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
             leer_cadena("Titular contiene: ", criterio, sizeof(criterio));
+            if (cancelar(criterio)) continue;
             imprimir_cabecera();
             for (int i = 0; i < gd_num_registros(); i++) {
-                const Cuenta *c = gd_obtener(i);
-                if (contiene_ci(c->titular, criterio)) {
+                const Cuenta *c = gd_get_cuenta(i);
+                if (contiene_cadena(c->titular, criterio)) {
                     imprimir_fila(c);
                     encontrados++;
                 }
@@ -421,11 +448,13 @@ static void pantalla_buscar(void)
 
         } else if (op == 3) {
             imprimir_titulo("BUSCAR POR TIPO");
-            gd_tipo_cuenta tipo = leer_tipo();
+            mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
+            tipo_cuenta tipo_cuenta = leer_tipo();
+            if (tipo_cuenta == -1) continue;
             imprimir_cabecera();
             for (int i = 0; i < gd_num_registros(); i++) {
-                const Cuenta *c = gd_obtener(i);
-                if (c->tipo == tipo) {
+                const Cuenta *c = gd_get_cuenta(i);
+                if (c->tipo_cuenta == tipo_cuenta) {
                     imprimir_fila(c);
                     encontrados++;
                 }
@@ -450,10 +479,10 @@ static void pantalla_modificar(void)
 
     limpiar_pantalla();
     imprimir_titulo("MODIFICAR CUENTA");
-    mensaje_info("Deje el numero vacio para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
 
     leer_cadena("Numero de la cuenta a modificar: ", numero, sizeof(numero));
-    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
+    if (cancelar(numero)) return;
 
     const Cuenta *actual = gd_buscar_por_numero(numero);
     if (actual == NULL) {
@@ -468,14 +497,19 @@ static void pantalla_modificar(void)
     printf("\n  Introduzca los nuevos datos:\n");
 
     leer_cadena("Nuevo titular : ", titular, sizeof(titular));
-    gd_tipo_cuenta tipo = leer_tipo();
-    if (!leer_double("Nuevo saldo   : ", &saldo)) {
-        mensaje_error("El saldo debe ser un numero. Operacion cancelada.");
+    if (cancelar(titular)) return;
+    tipo_cuenta tipo_cuenta = leer_tipo();
+    if (tipo_cuenta == -1) return;
+
+    int resultado = leer_double("Nuevo saldo   : ", &saldo);
+    if (resultado == -1) return;
+    if (resultado == 0) {
+        mensaje_error("El saldo debe ser un número. Operacion cancelada.");
         pausar();
         return;
     }
 
-    gd_resultado r = gd_modificar(numero, titular, tipo, saldo);
+    gd_resultado r = gd_modificar(numero, titular, tipo_cuenta, saldo);
     if (r == GD_OK)
         mensaje_exito("Cuenta modificada correctamente.");
     else
@@ -492,10 +526,10 @@ static void pantalla_eliminar(void)
 
     limpiar_pantalla();
     imprimir_titulo("ELIMINAR CUENTA");
-    mensaje_info("Deje el numero vacio para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
 
     leer_cadena("Numero de la cuenta a eliminar: ", numero, sizeof(numero));
-    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
+    if (cancelar(numero)) return;
 
     const Cuenta *c = gd_buscar_por_numero(numero);
     if (c == NULL) {
