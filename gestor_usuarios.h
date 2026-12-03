@@ -1,19 +1,6 @@
 #ifndef GESTOR_USUARIOS_H
 #define GESTOR_USUARIOS_H
 
-/* ============================================================
- *  gestor_usuarios.h
- *  Módulo de gestión de usuarios para Buck Bank.
- *
- *  Responsabilidades:
- *    - Registro de nuevos usuarios
- *    - Inicio de sesión (login) y validación de credenciales
- *    - Control de usuarios duplicados
- *    - Cierre de sesión (logout)
- *    - Almacenamiento y recuperación en ficheros locales
- *    - Acceso a la información asociada a cada usuario
- * ============================================================ */
-
 /* ---------- Límites ---------- */
 #define GU_MAX_USUARIOS 100   /* máximo de usuarios en memoria        */
 #define GU_MAX_USER     32    /* longitud máx. del nombre de usuario  */
@@ -21,7 +8,7 @@
 #define GU_MAX_NOMBRE   64    /* longitud máx. del nombre completo    */
 
 /* Ruta por defecto del fichero de usuarios. */
-#define GU_FICHERO_DEFECTO "usuarios.dat"
+#define GU_FICHERO_USUARIOS "usuarios.dat"
 
 /* ---------- Códigos de retorno ---------- */
 typedef enum {
@@ -41,7 +28,7 @@ typedef struct {
     char usuario[GU_MAX_USER];
     char password[GU_MAX_PASS];
     char nombre[GU_MAX_NOMBRE];
-    double saldo;              /* información asociada (ejemplo: saldo) */
+    double saldo;           
 } Usuario;
 
 /* ============================================================
@@ -66,9 +53,7 @@ gu_resultado gu_guardar(const char *ruta);
  * si no cabe (GU_ERR_LLENO) o si los datos son inválidos.
  * El saldo inicial se pone a 0.
  */
-gu_resultado gu_registrar(const char *usuario,
-                          const char *password,
-                          const char *nombre);
+gu_resultado gu_registrar(const char *usuario, const char *password, const char *nombre);
 
 /* Devuelve 1 si existe un usuario con ese nombre, 0 si no. */
 int gu_existe_usuario(const char *usuario);

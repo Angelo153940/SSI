@@ -1,8 +1,3 @@
-/* ============================================================
- *  gestor_usuarios.c
- *  Implementación del módulo de gestión de usuarios.
- * ============================================================ */
-
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
@@ -23,11 +18,11 @@ static int     sesion_actual = -1;   /* índice del usuario logueado, -1 = ningu
 
 /* Comprueba que una cadena no sea NULL, ni vacía, ni más larga que 'max'
  * (incluyendo el '\0'). Devuelve 1 si es válida, 0 si no. */
-static int cadena_valida(const char *s, size_t max)
+static int cadena_valida(const char *cadena, size_t max)
 {
-    if (s == NULL)
+    if (cadena == NULL)
         return 0;
-    size_t len = strlen(s);
+    size_t len = strlen(cadena);
     if (len == 0 || len >= max)
         return 0;
     return 1;
@@ -70,12 +65,10 @@ gu_resultado gu_cargar(const char *ruta)
 
     /* Formato por línea:  usuario;password;nombre;saldo
      * Usamos anchos de campo en sscanf para no desbordar los buffers. */
-    while (num_usuarios < GU_MAX_USUARIOS &&
-           fgets(linea, sizeof(linea), f) != NULL) {
+    while (num_usuarios < GU_MAX_USUARIOS && fgets(linea, sizeof(linea), f) != NULL) {
 
         Usuario u;
-        int leidos = sscanf(linea, "%31[^;];%31[^;];%63[^;];%lf",
-                            u.usuario, u.password, u.nombre, &u.saldo);
+        int leidos = sscanf(linea, "%31[^;];%31[^;];%63[^;];%lf", u.usuario, u.password, u.nombre, &u.saldo);
 
         /* Una línea válida debe tener los 4 campos. */
         if (leidos == 4) {
@@ -85,8 +78,11 @@ gu_resultado gu_cargar(const char *ruta)
         /* Si no, se ignora la línea (fichero corrupto o comentario). */
     }
 
-    fclose(f);
-    return GU_OK;
+    /* Detectamos errores de lectura y de cierre. */
+    int error = 0;
+    if (ferror(f)) error = 1;
+    if (fclose(f) != 0) error = 1;
+    return error ? GU_ERR_FICHERO : GU_OK;
 }
 
 gu_resultado gu_guardar(const char *ruta)
@@ -113,7 +109,6 @@ gu_resultado gu_guardar(const char *ruta)
     /* Detectamos errores de escritura (disco lleno, etc.) y de cierre. */
     if (ferror(f)) error = 1;
     if (fclose(f) != 0) error = 1;
-
     return error ? GU_ERR_FICHERO : GU_OK;
 }
 
@@ -126,9 +121,7 @@ int gu_existe_usuario(const char *usuario)
     return indice_usuario(usuario) != -1;
 }
 
-gu_resultado gu_registrar(const char *usuario,
-                          const char *password,
-                          const char *nombre)
+gu_resultado gu_registrar(const char *usuario, const char *password, const char *nombre)
 {
     /* Validación de longitudes. */
     if (!cadena_valida(usuario, GU_MAX_USER) ||
@@ -223,10 +216,10 @@ const char *gu_strerror(gu_resultado codigo)
         case GU_ERR_DUPLICADO:return "Ya existe un usuario con ese nombre";
         case GU_ERR_LLENO:    return "No caben mas usuarios";
         case GU_ERR_NO_EXISTE:return "El usuario no existe";
-        case GU_ERR_PASS:     return "Contrasena incorrecta";
+        case GU_ERR_PASS:     return "Contraseña incorrecta";
         case GU_ERR_FICHERO:  return "Error de fichero";
         case GU_ERR_SESION:   return "No hay sesion activa";
-        case GU_ERR_LONGITUD: return "Usuario o contrasena con longitud invalida";
+        case GU_ERR_LONGITUD: return "Usuario o contraseña con longitud invalida";
         default:              return "Error desconocido";
     }
 }
@@ -245,13 +238,14 @@ static void pantalla_registrar(void)
 
     limpiar_pantalla();
     imprimir_titulo("REGISTRO DE USUARIO");
-    mensaje_info("Deje el usuario vacio para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
 
     leer_cadena("Usuario         : ", usuario, sizeof(usuario));
-    if (usuario[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
-
+    if (cancelar(usuario)) return;
     leer_cadena("Contrasena      : ", password, sizeof(password));
+    if (cancelar(password)) return;
     leer_cadena("Nombre completo : ", nombre, sizeof(nombre));
+    if (cancelar(nombre)) return;
 
     gu_resultado r = gu_registrar(usuario, password, nombre);
     if (r == GU_OK)
@@ -272,22 +266,22 @@ static void pantalla_login(void)
     imprimir_titulo("INICIAR SESION");
 
     if (gu_hay_sesion()) {
-        mensaje_info("Ya hay una sesion activa. Cierrela antes de entrar con otra.");
+        mensaje_info("Ya hay una sesion activa. Ciérrela antes de entrar con otra.");
         pausar();
         return;
     }
 
-    mensaje_info("Deje el usuario vacio para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
     leer_cadena("Usuario    : ", usuario, sizeof(usuario));
-    if (usuario[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
-
+    if (cancelar(usuario)) return;
     leer_cadena("Contrasena : ", password, sizeof(password));
+    if (cancelar(password)) return;
 
     gu_resultado r = gu_login(usuario, password);
     if (r == GU_OK)
         mensaje_exito("Sesion iniciada. Bienvenido!");
     else
-        mensaje_error(gu_strerror(r));   /* no existe o contrasena mala */
+        mensaje_error(gu_strerror(r));   /* no existe o contraseña mala */
 
     pausar();
 }
@@ -331,9 +325,9 @@ static void pantalla_guardar(void)
     limpiar_pantalla();
     imprimir_titulo("GUARDAR USUARIOS");
 
-    gu_resultado r = gu_guardar(GU_FICHERO_DEFECTO);
+    gu_resultado r = gu_guardar(GU_FICHERO_USUARIOS);
     if (r == GU_OK)
-        mensaje_exito("Usuarios guardados en " GU_FICHERO_DEFECTO);
+        mensaje_exito("Usuarios guardados en " GU_FICHERO_USUARIOS);
     else
         mensaje_error(gu_strerror(r));
 
@@ -346,7 +340,7 @@ static void pantalla_cargar(void)
     limpiar_pantalla();
     imprimir_titulo("CARGAR USUARIOS");
 
-    gu_resultado r = gu_cargar(GU_FICHERO_DEFECTO);
+    gu_resultado r = gu_cargar(GU_FICHERO_USUARIOS);
     if (r == GU_OK) {
         char msg[64];
         snprintf(msg, sizeof(msg), "Cargados %d usuarios.", gu_num_usuarios());

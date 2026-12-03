@@ -15,7 +15,7 @@
 
 gf_resultado gf_cargar_todo(void)
 {
-    gu_resultado ru = gu_cargar(GU_FICHERO_DEFECTO);
+    gu_resultado ru = gu_cargar(GU_FICHERO_USUARIOS);
     gd_resultado rd = gd_cargar(GD_FICHERO_DEFECTO);
 
     int fallo_u = (ru != GU_OK);
@@ -28,7 +28,7 @@ gf_resultado gf_cargar_todo(void)
 
 gf_resultado gf_guardar_todo(void)
 {
-    gu_resultado ru = gu_guardar(GU_FICHERO_DEFECTO);
+    gu_resultado ru = gu_guardar(GU_FICHERO_USUARIOS);
     gd_resultado rd = gd_guardar(GD_FICHERO_DEFECTO);
 
     int fallo_u = (ru != GU_OK);
@@ -167,7 +167,7 @@ static void pantalla_estado(void)
            "DATOS", "FICHERO", "ESTADO", "REGISTROS");
     imprimir_linea('-', 66);
 
-    linea_estado("Usuarios", GU_FICHERO_DEFECTO, gu_num_usuarios());
+    linea_estado("Usuarios", GU_FICHERO_USUARIOS, gu_num_usuarios());
     linea_estado("Cuentas",  GD_FICHERO_DEFECTO, gd_num_registros());
 
     pausar();
@@ -182,11 +182,11 @@ static void pantalla_backup(void)
      * está actualizado con lo que hay en memoria. */
     gf_guardar_todo();
 
-    gf_resultado r1 = gf_copiar_fichero(GU_FICHERO_DEFECTO, GU_FICHERO_DEFECTO ".bak");
+    gf_resultado r1 = gf_copiar_fichero(GU_FICHERO_USUARIOS, GU_FICHERO_USUARIOS ".bak");
     gf_resultado r2 = gf_copiar_fichero(GD_FICHERO_DEFECTO, GD_FICHERO_DEFECTO ".bak");
 
     if (r1 == GF_OK)
-        mensaje_exito("Copia de usuarios -> " GU_FICHERO_DEFECTO ".bak");
+        mensaje_exito("Copia de usuarios -> " GU_FICHERO_USUARIOS ".bak");
     else
         mensaje_error("Usuarios: no se pudo copiar (puede que no exista aun).");
 

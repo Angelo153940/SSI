@@ -13,10 +13,10 @@
 
 /* ---------- Códigos de color ANSI ---------- */
 #define TUI_RESET_COLOR   "\x1b[0m"
-#define TUI_ROJO    "\x1b[31m"
+#define TUI_ROJO    "\x1b[91m"
 #define TUI_VERDE   "\x1b[32m"
 #define TUI_AMARILLO "\x1b[93m"
-#define TUI_AZUL    "\x1b[34m"
+#define TUI_NARANJA    "\x1b[38;5;214m"
 #define TUI_CYAN    "\x1b[36m"
 #define TUI_ROSA "\x1b[95m"
 #define TUI_NEGRITA "\x1b[1m"
@@ -34,7 +34,7 @@ void limpiar_buffer_entrada(void);
 
 /* ---------- Mensajes coloreados ---------- */
 
-void mensaje_info(const char *msg);    /* azul  */
+void mensaje_info(const char *msg);    /* naranja  */
 void mensaje_error(const char *msg);   /* rojo  */
 void mensaje_exito(const char *msg);   /* verde */
 
@@ -42,6 +42,7 @@ void mensaje_exito(const char *msg);   /* verde */
 
 /* "Pulse ENTER para continuar..." */
 void pausar(void);
+int cancelar(const char *texto);
 
 /* ---------- Pantallas fijas ---------- */
 

@@ -27,7 +27,7 @@ void limpiar_buffer_entrada(void)
 
 void mensaje_info(const char *msg)
 {
-    printf(TUI_AZUL "[i] %s" TUI_RESET_COLOR "\n", msg);
+    printf(TUI_NARANJA "[i] %s" TUI_RESET_COLOR "\n", msg);
 }
 
 void mensaje_error(const char *msg)
@@ -72,6 +72,16 @@ void pausar(void)
     // Restauramos la configuración original.
     tcsetattr(STDIN_FILENO, TCSANOW, &config_actual);
     printf("\n");
+}
+
+int cancelar(const char *texto)
+{
+    if (strcasecmp(texto, "cancelar") == 0) {// compara cadenas ignorando mayúsculas y minúsculas
+        mensaje_info("Operacion cancelada."); 
+        pausar(); 
+        return 1;
+    }
+    return 0;
 }
 
 /* ---------- Dibujo de marcos ---------- */
@@ -167,7 +177,7 @@ int leer_opcion(int min, int max)
         if (leidos != 1) { // Si scanf lee el formato que esperamos devuelve 1, sino, el formato es incorrecto
             /* Entrada no numérica: limpiamos y reintentamos. */
             limpiar_buffer_entrada();
-            mensaje_error("Entrada no valida: Introduzca un numero.");
+            mensaje_error("Entrada no válida: Introduzca un numero.");
             printf("Seleccione una opcion: ");
             continue;
         }
