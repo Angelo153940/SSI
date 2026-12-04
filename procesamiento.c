@@ -17,7 +17,7 @@
 ProcStats proc_calcular_stats(void)
 {
     ProcStats s;
-    s.n = gd_num_registros();
+    s.num_cuentas = gd_num_registros();
     s.total = 0.0;
     s.media = 0.0;
     s.n_corriente = 0;
@@ -25,7 +25,7 @@ ProcStats proc_calcular_stats(void)
     s.idx_max = -1;
     s.idx_min = -1;
 
-    for (int i = 0; i < s.n; i++) {
+    for (int i = 0; i < s.num_cuentas; i++) {
         const Cuenta *c = gd_get_cuenta(i);
         s.total += c->saldo;
 
@@ -38,8 +38,8 @@ ProcStats proc_calcular_stats(void)
             s.idx_min = i;
     }
 
-    if (s.n > 0)
-        s.media = s.total / s.n;
+    if (s.num_cuentas > 0)
+        s.media = s.total / s.num_cuentas;
 
     return s;
 }
@@ -47,11 +47,11 @@ ProcStats proc_calcular_stats(void)
 /* ============================================================
  *  Ordenación (comparadores para qsort sobre índices)
  * ============================================================ */
-
+// Se utiliza const void * porque qsort() es una función genérica: no sabe qué tipo de datos está comparando.
 static int cmp_saldo_desc(const void *a, const void *b)
 {
-    double sa = gd_get_cuenta(*(const int *) a)->saldo;
-    double sb = gd_get_cuenta(*(const int *) b)->saldo;
+    double sa = gd_get_cuenta(*(const int *) a)->saldo; // casteamos el puntero genérico a puntero de entero
+    double sb = gd_get_cuenta(*(const int *) b)->saldo; // El primer * es para acceder al valor del puntero
     if (sa < sb) return 1;
     if (sa > sb) return -1;
     return 0;
@@ -59,7 +59,7 @@ static int cmp_saldo_desc(const void *a, const void *b)
 
 static int cmp_saldo_asc(const void *a, const void *b)
 {
-    return -cmp_saldo_desc(a, b);
+    return -cmp_saldo_desc(a, b); // invertimos signo de resultado porque es la operacion inversa de cmp_saldo_desc
 }
 
 static int cmp_titular(const void *a, const void *b)
@@ -75,22 +75,20 @@ static int cmp_titular(const void *a, const void *b)
 
 static void escribir_cabecera(FILE *f)
 {
-    fprintf(f, "  %-14s | %-20s | %-10s | %12s\n",
-            "NUMERO", "TITULAR", "TIPO", "SALDO (EUR)");
+    fprintf(f, "  %-14s | %-20s | %-10s | %12s\n", "NUMERO", "TITULAR", "TIPO", "SALDO (EUR)");
     for (int i = 0; i < 66; i++) fputc('-', f);
     fputc('\n', f);
 }
 
 static void escribir_fila(FILE *f, const Cuenta *c)
 {
-    fprintf(f, "  %-14s | %-20s | %-10s | %12.2f\n",
-            c->numero, c->titular, gd_tipo_cadena(c->tipo_cuenta), c->saldo);
+    fprintf(f, "  %-14s | %-20s | %-10s | %12.2f\n", c->numero, c->titular, gd_tipo_cadena(c->tipo_cuenta), c->saldo);
 }
 
 static void escribir_stats(FILE *f, ProcStats s)
 {
     fprintf(f, "RESUMEN DEL BANCO\n");
-    fprintf(f, "  Cuentas totales : %d\n", s.n);
+    fprintf(f, "  Cuentas totales : %d\n", s.num_cuentas);
     fprintf(f, "  Saldo total     : %.2f EUR\n", s.total);
     fprintf(f, "  Saldo medio     : %.2f EUR\n", s.media);
     fprintf(f, "  Corrientes      : %d\n", s.n_corriente);
@@ -226,13 +224,13 @@ static void pantalla_estadisticas(void)
     imprimir_titulo("ESTADISTICAS DEL BANCO");
 
     ProcStats s = proc_calcular_stats();
-    if (s.n == 0) {
+    if (s.num_cuentas == 0) {
         mensaje_info("No hay cuentas para calcular estadisticas.");
         pausar();
         return;
     }
 
-    printf("  Cuentas totales : %d\n", s.n);
+    printf("  Cuentas totales : %d\n", s.num_cuentas);
     printf("  Saldo total     : %.2f EUR\n", s.total);
     printf("  Saldo medio     : %.2f EUR\n", s.media);
     printf("  Corrientes      : %d\n", s.n_corriente);

@@ -1,23 +1,12 @@
 #ifndef PROCESAMIENTO_H
 #define PROCESAMIENTO_H
 
-/* ============================================================
- *  procesamiento.h
- *  Módulo de procesamiento de información de Buck Bank.
- *
- *  Reúne las operaciones que usan y procesan los datos
- *  almacenados (las cuentas de gestor_datos):
- *    1. Transferencia entre cuentas
- *    2. Ordenación y filtrado de registros
- *    3. Estadísticas / resumen + generación de informe (.txt)
- * ============================================================ */
-
 /* Fichero donde se vuelca el informe generado. */
 #define PROC_FICHERO_INFORME "informe.txt"
 
 /* ---------- Estadísticas del banco ---------- */
 typedef struct {
-    int    n;              /* número de cuentas                     */
+    int    num_cuentas;              /* número de cuentas                     */
     double total;          /* saldo total                           */
     double media;          /* saldo medio                           */
     int    n_corriente;    /* cuentas de tipo corriente             */

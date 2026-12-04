@@ -1,0 +1,18 @@
+========================================
+        INFORME BUCK BANK
+========================================
+
+LISTADO DE CUENTAS (ordenado por saldo)
+  NUMERO         | TITULAR              | TIPO       |  SALDO (EUR)
+------------------------------------------------------------------
+  1              | Angelo               | Corriente  |      2500.00
+  2              | Kike                 | Ahorro     |      1000.00
+
+RESUMEN DEL BANCO
+  Cuentas totales : 2
+  Saldo total     : 3500.00 EUR
+  Saldo medio     : 1750.00 EUR
+  Corrientes      : 1
+  Ahorro          : 1
+  Mayor saldo     : 1 (Angelo) -> 2500.00 EUR
+  Menor saldo     : 2 (Kike) -> 1000.00 EUR
