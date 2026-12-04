@@ -1,19 +1,6 @@
 #ifndef GESTOR_FICHEROS_H
 #define GESTOR_FICHEROS_H
 
-/* ============================================================
- *  gestor_ficheros.h
- *  Módulo coordinador de la persistencia de Buck Bank.
- *
- *  No guarda datos propios: orquesta la E/S de los demás
- *  módulos (usuarios, cuentas) y centraliza:
- *    - Almacenamiento de información en ficheros locales
- *    - Lectura de datos al iniciar la aplicación
- *    - Escritura y actualización de la información
- *    - Persistencia entre diferentes ejecuciones
- *    - Gestión de errores de lectura y escritura
- * ============================================================ */
-
 /* ---------- Códigos de retorno ---------- */
 typedef enum {
     GF_OK = 0,           /* todo correcto                              */

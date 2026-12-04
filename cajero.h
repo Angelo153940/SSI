@@ -3,8 +3,8 @@
 
 /* ============================================================
  *  cajero.h
- *  Cajero automático de Buck Bank: ingresar y retirar dinero
- *  sobre una cuenta, con arte ASCII y animación de billete.
+ *  Cajero automático de Buck Bank: ingresar, retirar y transeferir dinero
+ *  entre cuentas, con arte ASCII y animación de billete.
  *
  *  Nota: la animación usa usleep() (POSIX), así que este módulo
  *  está pensado para compilarse en Linux (la máquina objetivo).

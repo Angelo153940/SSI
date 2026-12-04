@@ -59,8 +59,8 @@ long gf_tamano_fichero(const char *ruta)
     FILE *f = fopen(ruta, "rb");
     if (f == NULL) return -1;
 
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return -1; }
-    long tam = ftell(f);
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return -1; } // Recorre el fichero hasta el final
+    long tam = ftell(f); // ftell devuelve la posición actual del cursor, en este caso está en el final (devuelve el tamaño)
     fclose(f);
     return tam;
 }
@@ -148,8 +148,7 @@ static void pantalla_cargar(void)
     gf_resultado r = gf_cargar_todo();
     if (r == GF_OK) {
         char msg[80];
-        snprintf(msg, sizeof(msg), "Datos recargados: %d usuarios, %d cuentas.",
-                 gu_num_usuarios(), gd_num_registros());
+        snprintf(msg, sizeof(msg), "Datos recargados: %d usuarios, %d cuentas.", gu_num_usuarios(), gd_num_registros());
         mensaje_exito(msg);
     } else {
         mensaje_error(gf_strerror(r));
@@ -163,8 +162,7 @@ static void pantalla_estado(void)
     limpiar_pantalla();
     imprimir_titulo("ESTADO DE LOS FICHEROS");
 
-    printf("  %-12s | %-14s | %-22s | %s\n",
-           "DATOS", "FICHERO", "ESTADO", "REGISTROS");
+    printf("  %-12s | %-14s | %-22s | %s\n", "DATOS", "FICHERO", "ESTADO", "REGISTROS");
     imprimir_linea('-', 66);
 
     linea_estado("Usuarios", GU_FICHERO_USUARIOS, gu_num_usuarios());
