@@ -43,6 +43,13 @@ long gf_tamano_fichero(const char *ruta);
  */
 gf_resultado gf_copiar_fichero(const char *origen, const char *destino);
 
+/*
+ * Restaura los ficheros de usuarios y cuentas a partir de sus copias
+ * de seguridad (.bak), sobrescribiendo los ficheros actuales (o creándolos si no existen).
+ * Tras restaurar, recarga los datos en memoria mediante gf_cargar_todo().
+ */
+gf_resultado gf_recuperacion_backup(void);
+
 /* Texto descriptivo de un código gf_resultado. */
 const char *gf_strerror(gf_resultado codigo);
 

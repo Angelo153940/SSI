@@ -99,13 +99,30 @@ gf_resultado gf_copiar_fichero(const char *origen, const char *destino)
     return res;
 }
 
+gf_resultado gf_recuperacion_backup(void)
+{
+    gf_resultado r1 = gf_copiar_fichero(GU_FICHERO_USUARIOS ".bak", GU_FICHERO_USUARIOS);
+    gf_resultado r2 = gf_copiar_fichero(GD_FICHERO_CUENTAS ".bak", GD_FICHERO_CUENTAS);
+
+    if (r1 != GF_OK && r2 != GF_OK) {
+        /* Ninguna copia de seguridad disponible: no se recarga nada. */
+        return GF_ERR_LECTURA;
+    }
+
+    /* Al menos un fichero se restauró: recargamos en memoria
+     * para reflejar los datos recién restaurados. */
+    gf_cargar_todo();
+
+    return (r1 == GF_OK && r2 == GF_OK) ? GF_OK : GF_ERR_PARCIAL;
+}
+
 const char *gf_strerror(gf_resultado codigo)
 {
     switch (codigo) {
         case GF_OK:            return "Operacion correcta";
         case GF_ERR_LECTURA:   return "Error de lectura de ficheros";
         case GF_ERR_ESCRITURA: return "Error de escritura de ficheros";
-        case GF_ERR_PARCIAL:   return "Operacion parcial: algun fichero fallo";
+        case GF_ERR_PARCIAL:   return "Operacion parcial: algún fichero fallo";
         default:               return "Error desconocido";
     }
 }
@@ -176,22 +193,70 @@ static void pantalla_backup(void)
     limpiar_pantalla();
     imprimir_titulo("COPIA DE SEGURIDAD");
 
+    int existe_usuarios = gf_fichero_existe(GU_FICHERO_USUARIOS);
+    int existe_cuentas   = gf_fichero_existe(GD_FICHERO_CUENTAS);
+
+    /* Si ninguno de los dos ficheros existe, no hay nada que respaldar:
+     * abortamos sin tocar backups anteriores. */
+    if (!existe_usuarios && !existe_cuentas) {
+        mensaje_error("No existe ningun fichero de datos: no hay nada que respaldar.");
+        mensaje_error("Los backups anteriores (si los hay) no se han modificado.");
+        pausar();
+        return;
+    }
+
     /* Antes de copiar, nos aseguramos de que lo que hay en disco
      * está actualizado con lo que hay en memoria. */
     gf_guardar_todo();
 
-    gf_resultado r1 = gf_copiar_fichero(GU_FICHERO_USUARIOS, GU_FICHERO_USUARIOS ".bak");
-    gf_resultado r2 = gf_copiar_fichero(GD_FICHERO_CUENTAS, GD_FICHERO_CUENTAS ".bak");
+    /* Usuarios: solo copiamos si el fichero origen existe de verdad. */
+    if (existe_usuarios) {
+        gf_resultado r1 = gf_copiar_fichero(GU_FICHERO_USUARIOS, GU_FICHERO_USUARIOS ".bak");
+        if (r1 == GF_OK)
+            mensaje_exito("Copia de usuarios -> " GU_FICHERO_USUARIOS ".bak");
+        else
+            mensaje_error("Usuarios: fallo al copiar (el backup anterior no se ha tocado).");
+    } else {
+        mensaje_error("Usuarios: el fichero " GU_FICHERO_USUARIOS " no existe. Backup anterior conservado.");
+    }
 
-    if (r1 == GF_OK)
-        mensaje_exito("Copia de usuarios -> " GU_FICHERO_USUARIOS ".bak");
-    else
-        mensaje_error("Usuarios: no se pudo copiar (puede que no exista aun).");
+    /* Cuentas: misma lógica, independiente de usuarios. */
+    if (existe_cuentas) {
+        gf_resultado r2 = gf_copiar_fichero(GD_FICHERO_CUENTAS, GD_FICHERO_CUENTAS ".bak");
+        if (r2 == GF_OK)
+            mensaje_exito("Copia de cuentas  -> " GD_FICHERO_CUENTAS ".bak");
+        else
+            mensaje_error("Cuentas: fallo al copiar (el backup anterior no se ha tocado).");
+    } else {
+        mensaje_error("Cuentas: el fichero " GD_FICHERO_CUENTAS " no existe. Backup anterior conservado.");
+    }
 
-    if (r2 == GF_OK)
-        mensaje_exito("Copia de cuentas  -> " GD_FICHERO_CUENTAS ".bak");
-    else
-        mensaje_error("Cuentas: no se pudo copiar (puede que no exista aun).");
+    pausar();
+}
+
+static void pantalla_restaurar(void)
+{
+    limpiar_pantalla();
+    imprimir_titulo("RESTAURAR CON COPIAS DE SEGURIDAD");
+
+    mensaje_info("Se sobrescribiran los datos actuales con la ultima copia .bak");
+
+    gf_resultado r = gf_recuperacion_backup();
+
+    switch (r) {
+        case GF_OK:
+            mensaje_exito("Usuarios y cuentas restaurados correctamente desde el backup.");
+            break;
+        case GF_ERR_PARCIAL:
+            mensaje_error("Solo se pudo restaurar uno de los dos ficheros (revisa si existen los .bak).");
+            break;
+        case GF_ERR_LECTURA:
+            mensaje_error("No se encontraron copias de seguridad (.bak) para restaurar.");
+            break;
+        default:
+            mensaje_error("Error desconocido al restaurar el backup.");
+            break;
+    }
 
     pausar();
 }
@@ -202,9 +267,10 @@ void gf_ejecutar_menu(void)
         "Guardar todos los datos ahora",
         "Recargar datos desde fichero",
         "Ver estado de los ficheros",
-        "Crear copia de seguridad (.bak)"
+        "Crear copias de seguridad (.bak)",
+        "Restaurar ficheros con copias de seguridad (.bak)"
     };
-    const int N = 4;
+    const int N = 5;
 
     int salir = 0;
     while (!salir) {
@@ -214,6 +280,7 @@ void gf_ejecutar_menu(void)
             case 2: pantalla_cargar();  break;
             case 3: pantalla_estado();  break;
             case 4: pantalla_backup();  break;
+            case 5: pantalla_restaurar(); break;
             case 0: salir = 1;          break;
         }
     }
