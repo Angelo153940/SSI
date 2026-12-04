@@ -86,16 +86,17 @@ static void animar_retiro(void)
 }
 
 /* ---------- Lectura de importe ---------- */
-static int leer_importe(const char *prompt, double *out)
+static int leer_importe(const char *prompt, double *importe)
 {
     char buf[32];
     leer_cadena(prompt, buf, sizeof(buf));
+    if (cancelar(buf)) return -1;
     char *fin = NULL;
-    double v = strtod(buf, &fin);
+    double valor_leido = strtod(buf, &fin);
     if (fin == buf) return 0;
     while (*fin == ' ' || *fin == '\n' || *fin == '\t') fin++;
     if (*fin != '\0') return 0;
-    *out = v;
+    *importe = valor_leido;
     return 1;
 }
 
@@ -108,10 +109,10 @@ static void operar(int es_ingreso)
 
     limpiar_pantalla();
     imprimir_titulo(es_ingreso ? "INGRESAR DINERO" : "RETIRAR DINERO");
-    mensaje_info("Deje el numero vacio para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
 
     leer_cadena("Numero de cuenta: ", numero, sizeof(numero));
-    if (numero[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
+    if (cancelar(numero)) return;
 
     const Cuenta *c = gd_buscar_por_numero(numero);
     if (c == NULL) {
@@ -122,7 +123,9 @@ static void operar(int es_ingreso)
 
     printf("  Titular: %s | Saldo actual: %.2f EUR\n", c->titular, c->saldo);
 
-    if (!leer_importe("Importe (EUR): ", &importe)) {
+    int resultado = leer_importe("Importe (EUR): ", &importe);
+    if (resultado == -1) return;
+    if (resultado == 0) {
         mensaje_error("El importe debe ser un numero. Operacion cancelada.");
         pausar();
         return;
@@ -159,14 +162,31 @@ static void pantalla_transferencia(void)
 
     limpiar_pantalla();
     imprimir_titulo("TRANSFERENCIA ENTRE CUENTAS");
-    mensaje_info("Deje la cuenta origen vacia para cancelar.");
+    mensaje_info("Para cancelar la operación escriba \"cancelar\" en cualquier momento.");
 
     leer_cadena("Cuenta origen : ", origen, sizeof(origen));
-    if (origen[0] == '\0') { mensaje_info("Operacion cancelada."); pausar(); return; }
+    if (cancelar(origen)) return;
+    const Cuenta *cuenta_origen = gd_buscar_por_numero(origen);
+    if (cuenta_origen == NULL) {
+        mensaje_error("No existe ninguna cuenta con ese numero.");
+        pausar();
+        return;
+    }
+    printf("  Titular: %s | Saldo actual: %.2f EUR\n", cuenta_origen->titular, cuenta_origen->saldo);
 
     leer_cadena("Cuenta destino: ", destino, sizeof(destino));
+    if (cancelar(destino)) return;
+    const Cuenta *cuenta_destino = gd_buscar_por_numero(destino);
+    if (cuenta_destino == NULL) {
+        mensaje_error("No existe ninguna cuenta con ese numero.");
+        pausar();
+        return;
+    }
+    printf("  Titular: %s | Saldo actual: %.2f EUR\n", cuenta_destino->titular, cuenta_destino->saldo);
 
-    if (!leer_importe("Importe (EUR) : ", &importe)) {
+    int resultado = leer_importe("Importe (EUR): ", &importe);
+    if (resultado == -1) return;
+    if (resultado == 0) {
         mensaje_error("El importe debe ser un numero. Operacion cancelada.");
         pausar();
         return;
@@ -175,10 +195,11 @@ static void pantalla_transferencia(void)
     /* Concepto de la transferencia: aparecera en el recibo. La lectura
      * se hace con leer_sin_limite(), que NO comprueba el tamaño del
      * buffer -> un concepto largo desborda la pila y sobrescribe la
-     * direccion de retorno de esta funcion. ESTE ES EL OVERFLOW. */
+     * direccion de retorno de esta funcion. ESTE ES EL BUFFER OVERFLOW. */
     printf("Concepto      : ");
     fflush(stdout);
     leer_sin_limite(concepto);   /* <-- desbordamiento */
+    if (cancelar(concepto)) return;
 
     gd_resultado r = gd_transferir(origen, destino, importe);
     if (r != GD_OK) {
@@ -190,11 +211,10 @@ static void pantalla_transferencia(void)
     const Cuenta *co = gd_buscar_por_numero(origen);
     const Cuenta *cd = gd_buscar_por_numero(destino);
     char msg[160];
-    snprintf(msg, sizeof(msg), "Transferidos %.2f EUR de %s a %s (%s).",
-             importe, origen, destino, concepto);
+    snprintf(msg, sizeof(msg), "Transferidos %.2f EUR desde la cuenta %s a la cuenta %s (Concepto: %s).", 
+        importe, origen, destino, concepto);
     mensaje_exito(msg);
-    printf("  %s: %.2f EUR    |    %s: %.2f EUR\n",
-           co->numero, co->saldo, cd->numero, cd->saldo);
+    printf("  %s: %.2f EUR    |    %s: %.2f EUR\n", co->numero, co->saldo, cd->numero, cd->saldo);
     pausar();
 }
 

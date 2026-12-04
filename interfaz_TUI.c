@@ -76,7 +76,18 @@ void pausar(void)
 
 int cancelar(const char *texto)
 {
-    if (strcasecmp(texto, "cancelar") == 0) {// compara cadenas ignorando mayúsculas y minúsculas
+    const size_t LONG_CANCELAR = 8;
+    /* Ignoramos los espacios en blanco del final. */
+    size_t longitud = strlen(texto);
+    while (longitud > 0 &&
+          (texto[longitud - 1] == ' ' ||
+           texto[longitud - 1] == '\t' ||
+           texto[longitud - 1] == '\n')) {
+        longitud--;
+    }
+
+    if (longitud == LONG_CANCELAR && 
+             strncasecmp(texto, "cancelar", longitud) == 0) {// strncasecmp compara cadenas ignorando mayúsculas y minúsculas
         mensaje_info("Operacion cancelada."); 
         pausar(); 
         return 1;
