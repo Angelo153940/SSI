@@ -185,6 +185,11 @@ int leer_opcion(int min, int max)
     while (1) {
         leidos = scanf("%d", &opcion); 
 
+        if (leidos == EOF) {
+            /* No queda mas entrada que leer */
+            return -1;
+        }
+
         if (leidos != 1) { // Si scanf lee el formato que esperamos devuelve 1, sino, el formato es incorrecto
             /* Entrada no numérica: limpiamos y reintentamos. */
             limpiar_buffer_entrada();

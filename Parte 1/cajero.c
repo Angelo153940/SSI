@@ -235,7 +235,8 @@ void cajero_ejecutar_menu(void)
             case 1: operar(1);             break;   /* ingresar     */
             case 2: operar(0);             break;   /* retirar      */
             case 3: pantalla_transferencia(); break;/* transferencia */
-            case 0: salir = 1;             break;
+            case 0:
+            case -1: salir = 1;            break;
         }
     }
 }
