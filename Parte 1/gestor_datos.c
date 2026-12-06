@@ -36,6 +36,22 @@ static int indice_por_numero(const char *numero)
     return -1;
 }
 
+/* Comprueba que 'numero' es una secuencia de digitos (0-9), sin signo,
+ * sin punto decimal y no vacia. No se convierte a entero (evita perder
+ * ceros a la izquierda y desbordamientos con numeros de cuenta largos),
+ * solo se valida el formato caracter a caracter. */
+static int numero_es_entero_positivo(const char *numero)
+{
+    if (numero == NULL || numero[0] == '\0')
+        return 0;
+
+    for (const char *p = numero; *p != '\0'; p++) {
+        if (!isdigit((unsigned char) *p))
+            return 0;
+    }
+    return 1;
+}
+
 /*
  * Validación central de los datos de una cuenta.
  *   - numero: no vacío y dentro de longitud
@@ -47,6 +63,7 @@ static int indice_por_numero(const char *numero)
 static int validar_datos(const char *numero, const char *titular, tipo_cuenta tipo_cuenta, double saldo)
 {
     if (!cadena_valida(numero, GD_MAX_NUMERO))   return 0;
+    if (!numero_es_entero_positivo(numero))      return 0; 
     if (!cadena_valida(titular, GD_MAX_TITULAR)) return 0;
     if (tipo_cuenta != GD_CORRIENTE && tipo_cuenta != GD_AHORRO) return 0;
     if (saldo < 0.0) return 0;
