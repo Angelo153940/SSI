@@ -1,0 +1,1 @@
+[+] FLAG: trabajo{8a927346348222c80857ce0a65c9503f}uid=1027(ssi27) gid=1027(ssi27) groups=1027(ssi27),100(users)
